@@ -1,6 +1,14 @@
-# MoneyLens 0.2.0 — personal Android build
+# MoneyLens 0.18.0 — personal Android build
 
-Offline expense tracking for Android 9+, with MYR accounting, a light/dark olive interface, notification review, bundled receipt OCR, imports and planning. This is an Android APK for sideloading, not a hosted website or Google Play release.
+Offline expense tracking for Android 9+, with MYR accounting, a light/dark olive interface, notification review, bundled receipt OCR, semantic search, imports and planning. This is an Android APK for sideloading, not a hosted website or Google Play release.
+
+- **Latest Release APKs (`v0.18.0`):** [GitHub Releases](https://github.com/Darren7218/MoneyLens/releases) (`app-universal-release.apk`, `app-arm64-v8a-release.apk`, `app-x86_64-release.apk`)
+
+## Recent updates (through 0.18.0)
+
+- **On-device Semantic Search & Classification:** Bundled `moneylens_search.bin.gz` and `SemanticSearch` scoring, plus `PaymentParser` and `ReceiptParser` hardening with Colab Phase D/E/F evaluation scripts.
+- **Home-Screen Widgets:** Added `widget_compact`, `widget_medium`, and `widget_large` layouts alongside `MoneyWidget` and `WidgetModel`.
+- **UI & Build:** Updated `home.js`, `plan.js`, `settings.js`, `transactions.js`, `PdfReport`, `CsvImport`, and ABI-split release APKs (`arm64-v8a`, `x86_64`, `universal`).
 
 ## Install the update
 
