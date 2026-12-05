@@ -635,6 +635,7 @@ public final class SemanticSearch {
     appendNonEmpty(sb, taxBucket);
     if ("refund".equals(kind)) appendNonEmpty(sb, "refund reversal");
     else if ("shared".equals(kind)) appendNonEmpty(sb, "shared split");
+    else if ("reload".equals(kind)) appendNonEmpty(sb, "reload topup wallet");
     else if ("transfer".equals(kind)) appendNonEmpty(sb, "account transfer topup");
     else if ("income".equals(kind)) appendNonEmpty(sb, "income received");
 
@@ -852,7 +853,7 @@ public final class SemanticSearch {
       Pattern.compile(
           "(?i)(?:\\b(?:account|acct|akaun):\\s*|\\b(?:via|from|dari|daripada|pakai|guna)\\s+|(?:用|从|通过)\\s*)(tng|touch\\s*'?n\\s*go|mae|maybank|cimb|rhb|hlb|gxbank|gx|aeon|ryt|shopeepay|spay|grabpay|boost|bigpay|cash|tunai|现金)\\b");
   private static final Pattern EXPLICIT_KIND_RE =
-      Pattern.compile("(?i)\\b(?:type|kind):(expense|income|transfer|refund|shared|split)\\b");
+      Pattern.compile("(?i)\\b(?:type|kind):(expense|income|transfer|reload|refund|shared|split)\\b");
   private static final Pattern ISO_DATE_RE = Pattern.compile("\\b(20[0-9]{2}-[01][0-9]-[0-3][0-9])\\b");
   private static final Pattern ISO_YM_RE = Pattern.compile("\\b(20[0-9]{2}-[01][0-9])\\b");
   private static final Pattern ZH_MONTH_RE = Pattern.compile("(?<![0-9])(1[0-2]|[1-9])月(?![0-9]{1,2}[日号])");
@@ -1020,7 +1021,9 @@ public final class SemanticSearch {
         kindBoost = "shared";
       } else if (low.contains("gaji") || low.contains("salary") || low.contains("工资") || low.contains("薪水") || low.contains("income")) {
         kindBoost = "income";
-      } else if (low.contains("transfer") || low.contains("pindah") || low.contains("转账") || low.contains("充值")) {
+      } else if (low.contains("reload") || low.contains("topup") || low.contains("top-up") || low.contains("tambah nilai") || low.contains("充值")) {
+        kindBoost = "reload";
+      } else if (low.contains("transfer") || low.contains("pindah") || low.contains("转账")) {
         kindBoost = "transfer";
       }
     }
@@ -1036,6 +1039,40 @@ public final class SemanticSearch {
     } catch (Exception ignored) {
       return -1L;
     }
+  }
+
+  private static final String[][] ACCOUNT_ALIAS_GROUPS = {
+    {"touch", "tng", "touch 'n go", "tngdigital"},
+    {"maybank", "mae", "m2u", "maybank2u"},
+    {"cash", "tunai", "现金"},
+    {"shopeepay", "spay", "shopee pay"},
+    {"gxbank", "gx"},
+    {"hlb", "hong leong"},
+    {"cimb", "octo"},
+    {"public bank", "mypb", "pbe"},
+    {"ambank", "amonline"},
+    {"bank islam", "bimb"}
+  };
+
+  public static boolean accountMatchesHint(String haystackLower, String hint) {
+    if (hint == null || hint.isEmpty()) return true;
+    String hay = haystackLower == null ? "" : haystackLower;
+    if (hay.contains(hint)) return true;
+    for (String[] grp : ACCOUNT_ALIAS_GROUPS) {
+      boolean hintInGroup = false;
+      for (String tok : grp) {
+        if (hint.equals(tok) || tok.contains(hint)) {
+          hintInGroup = true;
+          break;
+        }
+      }
+      if (hintInGroup) {
+        for (String tok : grp) {
+          if (hay.contains(tok)) return true;
+        }
+      }
+    }
+    return false;
   }
 
   private static String normalizeAccountAlias(String raw) {

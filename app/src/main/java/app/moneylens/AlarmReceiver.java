@@ -34,6 +34,7 @@ public final class AlarmReceiver extends BroadcastReceiver {
             Vault.command(c, "payBillAuto", new JSONObject().put("id", billId));
             MoneyWidget.refresh(c);
             MainActivity.notifyCaptured();
+            KeepAliveService.refreshNotification(c);
           }
           if (notifId != 0) {
             NotificationManager nm = c.getSystemService(NotificationManager.class);

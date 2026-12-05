@@ -32,9 +32,13 @@ public final class BootReceiver extends BroadcastReceiver {
     }
     try{
       NotificationManager nm=c.getSystemService(NotificationManager.class);if(nm==null||!nm.areNotificationsEnabled())return;
-      nm.createNotificationChannel(new NotificationChannel("boot","Startup & auto-capture",NotificationManager.IMPORTANCE_HIGH));
+      boolean ms=Vault.hasMeta(c)&&"ms".equals(Vault.fastStr(c,"lang","en"));
+      nm.createNotificationChannel(new NotificationChannel("boot",ms?"Permulaan & tangkapan auto":"Startup & auto-capture",NotificationManager.IMPORTANCE_HIGH));
       PendingIntent pi=PendingIntent.getActivity(c,2108,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-      Notification n=new Notification.Builder(c,"boot").setSmallIcon(R.drawable.ic_notification).setContentTitle("MoneyLens is active").setContentText("Auto-capture & BNPL/PTPTN task scheduler are running. Tap to open.").setContentIntent(pi).setFullScreenIntent(pi,true).setAutoCancel(true).setVisibility(Notification.VISIBILITY_PUBLIC).build();
+      Notification n=new Notification.Builder(c,"boot").setSmallIcon(R.drawable.ic_notification)
+        .setContentTitle(ms?"MoneyLens aktif":"MoneyLens is active")
+        .setContentText(ms?"Tangkapan auto & penjadual tugas BNPL/PTPTN sedang berjalan. Ketik untuk buka.":"Auto-capture & BNPL/PTPTN task scheduler are running. Tap to open.")
+        .setContentIntent(pi).setFullScreenIntent(pi,true).setAutoCancel(true).setVisibility(Notification.VISIBILITY_PUBLIC).build();
       nm.notify(2108,n);
     }catch(Exception ignored){}
   }

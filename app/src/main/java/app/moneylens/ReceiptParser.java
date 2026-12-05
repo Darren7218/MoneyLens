@@ -22,10 +22,11 @@ public final class ReceiptParser {
  private static final Pattern PHONE_OR_EMAIL=Pattern.compile("(?i)(?:@|\\b(?:0[1-9]-?[0-9]{6,8}|\\+?60[0-9-]{7,11})\\b|https?://|www\\.)");
  private static final Pattern STORE_HINT=Pattern.compile("(?i)\\b(?:sdn\\.?\\s*bhd\\.?|bhd|berhad|plt|llp|enterprise|trading|holdings|resources|services|solutions|restoran|restaurant|kedai|warung|warong|gerai|medan\\s+selera|hawker|mamak|kandar|penyet|lemak|kopitiam|bistro|cafe|café|kafe|coffee|kopi|pelita|q\\s*bistro|oriental\\s+kopi|oldtown|tealive|zus|chagee|mixue|gigi|starbucks|mcdonald|kfc|burger\\s+king|marrybrown|subway|bakery|farmasi|pharmacy|obat|ubat|klinik|clinic|hospital|dental|optometrist|optical|speedmart|kk\\s*(?:super\\s*)?mart|mynews|familymart|cu\\s*mart|emart24|bilabila|econsave|mydin|lotus|aeon|giant|jaya\\s+grocer|village\\s+grocer|segi\\s+fresh|hero\\s*market|tf\\s+value|watsons|guardian|mr\\.?\\s*diy|ecoshop|daiso|popular|uniqlo|padini|mart|supermarket|hypermarket|pasaraya|pasar|grocer|mini\\s*market|petrol|petronas|shell|caltex|bhpetrol|setel|gentari|jomcharge|chargev|ev\\s+charging|station|hardware|carpentry|maintenance|electronics|marketplace|store|bookshop|bookstore|kindergarten|tadika|plaza\\s+tol|toll\\s+plaza|condominium|condo)\\b");
  private static final Pattern BODY_SECTION=Pattern.compile("(?i)^(?:items?(?:\\s+paid)?|itemized(?:\\s+charges)?|bill\\s+details|subtotal|qty|quantity|description)\\b.*");
- private static final String MONTHS="januari|january|jan|februari|february|feb|march|mac|mar|april|apr|may|mei|june|jun|julai|july|jul|ogos|august|aug|september|sept|sep|oktober|october|oct|okt|november|nov|disember|december|dis|dec";
+ private static final String MONTHS="januari|january|jan|februari|february|feb|march|mac|mar|april|apr|may|mei|june|jun|julai|july|jul|ogos|ogo|august|aug|september|sept|sep|oktober|october|oct|okt|november|nov|disember|december|dis|dec";
  private static final Pattern MONTH_DATE=Pattern.compile("(?i)\\b([0-9]{1,2})(?:st|nd|rd|th)?[-/\\s]+("+MONTHS+")[-/\\s,]+(20[0-9]{2}|[0-9]{2})(?=[^0-9]|[0-9]{2}:|$)");
  private static final Pattern MONTH_FIRST_DATE=Pattern.compile("(?i)\\b("+MONTHS+")\\s+([0-9]{1,2})(?:st|nd|rd|th)?[,\\s]+(20[0-9]{2}|[0-9]{2})(?=[^0-9]|[0-9]{2}:|$)");
  private static final Pattern YMD_MONTH_DATE=Pattern.compile("(?i)\\b(20[0-9]{2})[-/\\s]+("+MONTHS+")[-/\\s]+([0-9]{1,2})(?:st|nd|rd|th)?\\b");
+ private static final Pattern CJK_YMD_DATE=Pattern.compile("(20[0-9]{2})\\s*年\\s*([0-9]{1,2})\\s*月\\s*([0-9]{1,2})\\s*日");
  private static final Pattern NUM_DMY_SPACED=Pattern.compile("\\b([0-9]{1,2})[-/.\\s]+([0-9]{1,2})[-/.\\s]+(20[0-9]{2})(?=[^0-9]|[0-9]{2}:|$)");
  private static final Pattern LABELED_DMY_COMPACT=Pattern.compile("(?i)(?:date|tarikh)\\s*[:.]?\\s*([0-9]{2})[-/.\\s]*([0-9]{2})[-/.\\s]*(20[0-9]{2})(?=[^0-9]|[0-9]{2}:|$)");
  private static final Pattern NUM_DMY_SHORT=Pattern.compile("\\b([0-9]{1,2})[-/.]([0-9]{1,2})[-/.]([0-9]{2})(?=[^0-9]|[0-9]{2}:|$)");
@@ -232,13 +233,18 @@ public final class ReceiptParser {
     long itemTotal=itemSumMinor+sstMinor;
     best=hasRoundingLine?((itemTotal+2L)/5L)*5L:itemTotal;
     score=3;
+   }else if(best>0L&&arithRef==0L&&itemLineCount>=2&&itemSumMinor>0L){
+    long itemRef=hasRoundingLine?((itemSumMinor+sstMinor+2L)/5L)*5L:(itemSumMinor+sstMinor);
+    if(itemRef>0L&&best>=itemRef*50L&&Math.abs((best/100L)-itemRef)<=Math.max(50L,itemRef/10L)){
+     best=best/100L;score=Math.max(score,4);ambiguous=false;
+    }
    }
   }
 
   String date=extractDate(text,lines,tagged);
-  String[] cs=classifyReceipt(merchant,text,lines,tagged);
   MerchantCanonicalizer.Result canon=MerchantCanonicalizer.canonicalize(merchant,"");
   boolean hasCanon=canon!=null&&canon.matchedCatalog&&canon.similarity>=0.62;
+  String[] cs=classifyReceipt(merchant,text,lines,tagged,canon,hasCanon);
   JSONObject out=new JSONObject()
    .put("id",Ledger.id())
    .put("merchant",merchant)
@@ -269,9 +275,13 @@ public final class ReceiptParser {
    .replaceAll("\\s+"," ").trim();
  }
 
- private static String[] classifyReceipt(String merchant,String text,String[] lines,ReceiptFieldTagger.TaggedLines tagged){
+ private static String[] classifyReceipt(String merchant,String text,String[] lines,ReceiptFieldTagger.TaggedLines tagged,MerchantCanonicalizer.Result canon,boolean hasCanon){
   String overrideText=RECEIPT_OVERRIDE_RE.matcher(text).find()?text:"";
+  String merchForMl=hasCanon?canon.canonicalName:merchant;
   String[] merchRules=PaymentParser.classifyRulesOnly(merchant,"Receipt scan",overrideText);
+  if("Miscellaneous".equals(merchRules[0])&&hasCanon&&!merchant.equals(canon.canonicalName)){
+   merchRules=PaymentParser.classifyRulesOnly(canon.canonicalName,"Receipt scan",overrideText);
+  }
   StringBuilder itemBuf=new StringBuilder();
   int itemCount=0;
   if(tagged!=null){
@@ -305,16 +315,29 @@ public final class ReceiptParser {
    }
    return merchRules;
   }
+  if(itemsStr.length()>=4){
+   String[] itemRules=PaymentParser.classifyRulesOnly(itemsStr,"Receipt scan",itemsStr);
+   if(!itemRules[0].equals("Miscellaneous"))return itemRules;
+  }
+  if(hasCanon&&canon.similarity>=0.72&&canon.defaultCategory!=null&&!canon.defaultCategory.isEmpty()&&!"Miscellaneous".equals(canon.defaultCategory)){
+   return new String[]{canon.defaultCategory,canon.defaultSubcategory==null?"":canon.defaultSubcategory};
+  }
+  if(itemsStr.length()>=4){
+   String[] cleanCls=PaymentParser.classify(merchForMl,"Receipt scan",itemsStr);
+   if(!cleanCls[0].equals("Miscellaneous"))return cleanCls;
+  }
   String mlCtx=text.trim().isEmpty()?"":text
     .replaceAll("(?i)\\bT[1I]N\\s*[:#?]?\\s*[A-Z0-9-]{6,20}","")
     .replaceAll("(?i)\\bMyInV[0o]is\\s*UUID\\s*[:#]?\\s*[A-Za-z0-9-]+","")
     .replaceAll("(?i)\\bInv[0o]ice(?:\\s*(?:No|Ref))?\\s*[:#]\\s*[A-Za-z0-9-]+","")
     .replaceAll("(?i)\\bTel\\s*[:#]?\\s*[0-9+-][0-9\\s-]{6,15}","")
     .trim();
-  String[] fullCls=PaymentParser.classify(merchant,"Receipt scan",mlCtx);
-  if(!fullCls[0].equals("Miscellaneous")||itemsStr.length()<4)return fullCls;
-  String[] itemRules=PaymentParser.classifyRulesOnly(itemsStr,"Receipt scan",itemsStr);
-  return !itemRules[0].equals("Miscellaneous")?itemRules:PaymentParser.classify(itemsStr,"Receipt scan",itemsStr);
+  String[] fullCls=PaymentParser.classify(merchForMl,"Receipt scan",mlCtx);
+  if(!fullCls[0].equals("Miscellaneous"))return fullCls;
+  if(hasCanon&&canon.defaultCategory!=null&&!canon.defaultCategory.isEmpty()&&!"Miscellaneous".equals(canon.defaultCategory)){
+   return new String[]{canon.defaultCategory,canon.defaultSubcategory==null?"":canon.defaultSubcategory};
+  }
+  return fullCls;
  }
 
  private static void attachStructuredMetadata(JSONObject out,String[] lines,ReceiptFieldTagger.TaggedLines tagged,long subtotalMinor,long sstMinor)throws Exception{
@@ -499,15 +522,45 @@ public final class ReceiptParser {
   return extractPreferredAmounts(line);
  }
 
+ private static final Pattern CURRENCY_OCR_DEC=Pattern.compile("(?i)\\b(RM|MYR|RN1)(\\s*)([0-9oOlISsB,]+\\.[0-9oOlISsB]{2})(?!\\p{L})");
+ private static final Pattern CURRENCY_OCR_NUM=Pattern.compile("(?i)\\b(RM|MYR|RN1)(\\s*)([0-9oOlI,.]*[0-9][0-9oOlI,.]*)(?!\\p{L})");
+
+ private static String normalizePriceDigits(String line){
+  if(line==null||line.isEmpty())return "";
+  Matcher md=CURRENCY_OCR_DEC.matcher(line);
+  StringBuffer decBuf=new StringBuffer();
+  while(md.find()){
+   String num=md.group(3);
+   boolean hasDigit=false;
+   for(int i=0;i<num.length();i++){char ch=num.charAt(i);if(ch>='0'&&ch<='9'){hasDigit=true;break;}}
+   if(hasDigit){
+    String fixed=num.replace('o','0').replace('O','0').replace('I','1').replace('l','1').replace('S','5').replace('s','5').replace('B','8');
+    md.appendReplacement(decBuf,Matcher.quoteReplacement(md.group(1)+md.group(2)+fixed));
+   }else{
+    md.appendReplacement(decBuf,Matcher.quoteReplacement(md.group(0)));
+   }
+  }
+  md.appendTail(decBuf);
+  Matcher m=CURRENCY_OCR_NUM.matcher(decBuf.toString());
+  StringBuffer sb=new StringBuffer();
+  while(m.find()){
+   String fixed=m.group(3).replace('o','0').replace('O','0').replace('I','1').replace('l','1');
+   m.appendReplacement(sb,Matcher.quoteReplacement(m.group(1)+m.group(2)+fixed));
+  }
+  m.appendTail(sb);
+  return sb.toString();
+ }
+
  private static List<Long> extractPreferredAmounts(String line){
-  Matcher dec=DEC_AMOUNT.matcher(line);
+  String norm=normalizePriceDigits(line);
+  Matcher dec=DEC_AMOUNT.matcher(norm);
   List<Long> decOut=new ArrayList<>();
   while(dec.find()){
    long n=parseMinor(dec.group(1));
    if(n>0)decOut.add(n);
   }
   if(!decOut.isEmpty())return decOut;
-  return extractPositiveAmounts(line);
+  return extractPositiveAmounts(norm);
  }
 
  private static long resolveSingleOrCashDiff(String[] lines){
@@ -547,8 +600,9 @@ public final class ReceiptParser {
  }
 
  private static List<Long> extractPositiveAmounts(String line){
+  String norm=normalizePriceDigits(line);
   List<Long> out=new ArrayList<>();
-  Matcher m=AMOUNT.matcher(line);
+  Matcher m=AMOUNT.matcher(norm);
   while(m.find()){
    long n=parseMinor(amountGroup(m));
    if(n>0)out.add(n);
@@ -562,6 +616,7 @@ public final class ReceiptParser {
 
  private static String normalizeDateText(String raw){
   return String.valueOf(raw)
+   .replaceAll("\\b2[QO]2([0-9])\\b","202$1")
    .replaceAll("(?i)\\b0ct\\b","Oct")
    .replaceAll("(?i)\\b0gos\\b","Ogos")
    .replaceAll("(?i)\\b0kt\\b","Okt")
@@ -586,6 +641,8 @@ public final class ReceiptParser {
  private static String extractDateFromString(String text){
   Matcher dm=Pattern.compile("\\b(20[0-9]{2})[-/.]([0-9]{1,2})[-/.]([0-9]{1,2})(?=[^0-9]|[0-9]{2}:|$)").matcher(text);
   try{
+   if(dm.find())return LocalDate.of(Integer.parseInt(dm.group(1)),Integer.parseInt(dm.group(2)),Integer.parseInt(dm.group(3))).toString();
+   dm=CJK_YMD_DATE.matcher(text);
    if(dm.find())return LocalDate.of(Integer.parseInt(dm.group(1)),Integer.parseInt(dm.group(2)),Integer.parseInt(dm.group(3))).toString();
    dm=YMD_MONTH_DATE.matcher(text);
    if(dm.find()){int mon=monthNum(dm.group(2));if(mon>0)return LocalDate.of(Integer.parseInt(dm.group(1)),mon,Integer.parseInt(dm.group(3))).toString();}
@@ -629,7 +686,7 @@ public final class ReceiptParser {
    case "may":case "mei":return 5;
    case "jun":case "june":return 6;
    case "jul":case "julai":case "july":return 7;
-   case "aug":case "ogos":case "august":return 8;
+   case "aug":case "ogo":case "ogos":case "august":return 8;
    case "sep":case "sept":case "september":return 9;
    case "oct":case "okt":case "oktober":case "october":return 10;
    case "nov":case "november":return 11;

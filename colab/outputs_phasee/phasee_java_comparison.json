@@ -1,0 +1,212 @@
+{
+  "promoted": {
+    "moneylens_search.bin.gz": {
+      "from": "track4_v1",
+      "to": "outputs_phased/moneylens_search_v5.bin.gz",
+      "size_bytes": 432963
+    }
+  },
+  "kept": {
+    "moneylens_notif_gate.bin.gz": {
+      "kept": "notif_gate_v2",
+      "reason": "Phase E NG v5 regressed track3 realKindExact (0.7893->0.7864), real_income (0.9728->0.8638), real_expense (0.9522->0.9301), and track5 trapRejection (1.0->0.9869)",
+      "size_bytes": 199163
+    },
+    "moneylens_classifier.bin.gz": {
+      "kept": "foundry_v6",
+      "reason": "Foundry v8 gained on v5_hard_test (0.7897->0.7997), v5_truncated_gateway (0.7454->0.7699), quickEntry (0.9766->0.9792), and track5 oodMiscSafety (0.8553->0.9649), but regressed v3_holdout (0.8932->0.8906), v4_test (0.9389->0.9377; raw 0.8638->0.8589), and receipt_holdout_real_ocr (0.676->0.674)",
+      "size_bytes": 976249
+    },
+    "moneylens_reranker.bin.gz": {
+      "kept": "foundry_v6",
+      "reason": "Paired with Stage-1 classifier v6",
+      "size_bytes": 1344796
+    },
+    "moneylens_merchant_canon.bin.gz": {
+      "kept": "merchant_v1",
+      "size_bytes": 450031
+    },
+    "moneylens_receipt_tagger.json.gz": {
+      "kept": "receipt_tagger_v2",
+      "size_bytes": 128225
+    }
+  },
+  "rejected_candidates": {
+    "search_v6": {
+      "file": "java_eval_cand_search_v6.json",
+      "parity": {
+        "search_max_emb_diff": 0,
+        "notif_gate_max_logit_diff": 3.723673
+      },
+      "v3_holdout": {
+        "with_merch_cat_acc": 0.8932,
+        "raw_only_cat_acc": 0.8906
+      },
+      "v4_test": {
+        "with_merch_cat_acc": 0.9389,
+        "with_merch_subcat_acc": 0.8627,
+        "raw_only_cat_acc": 0.8638
+      },
+      "v5_hard_test": {
+        "with_merch_cat_acc": 0.7897,
+        "with_merch_subcat_acc": 0.729,
+        "raw_only_cat_acc": 0.7397
+      },
+      "track3_realKindExact": 0.7893,
+      "track5_notif_trapRejection": 1,
+      "track5_oodMiscSafety": 0.8553,
+      "search": {
+        "recallAt5": 0.9079,
+        "recallAt10": 0.9474,
+        "mrrAt10": 0.8345,
+        "oodFpr": 0.05
+      },
+      "quickEntry_categoryAcc": 0.974,
+      "receipt_cat_acc": 0.676
+    },
+    "search_v6_th205": {
+      "file": "java_eval_cand_search_v6_th205.json",
+      "parity": {
+        "search_max_emb_diff": 0,
+        "notif_gate_max_logit_diff": 3.723673
+      },
+      "v3_holdout": {
+        "with_merch_cat_acc": 0.8932,
+        "raw_only_cat_acc": 0.8906
+      },
+      "v4_test": {
+        "with_merch_cat_acc": 0.9389,
+        "with_merch_subcat_acc": 0.8627,
+        "raw_only_cat_acc": 0.8638
+      },
+      "v5_hard_test": {
+        "with_merch_cat_acc": 0.7897,
+        "with_merch_subcat_acc": 0.729,
+        "raw_only_cat_acc": 0.7397
+      },
+      "track3_realKindExact": 0.7893,
+      "track5_notif_trapRejection": 1,
+      "track5_oodMiscSafety": 0.8553,
+      "search": {
+        "recallAt5": 0.9079,
+        "recallAt10": 0.9474,
+        "mrrAt10": 0.8345,
+        "oodFpr": 0.05
+      },
+      "quickEntry_categoryAcc": 0.974,
+      "receipt_cat_acc": 0.676
+    },
+    "notif_gate_v5": {
+      "file": "java_eval_cand_ng_v5.json",
+      "parity": {
+        "search_max_emb_diff": 0.545846,
+        "notif_gate_max_logit_diff": 1e-06
+      },
+      "v3_holdout": {
+        "with_merch_cat_acc": 0.8932,
+        "raw_only_cat_acc": 0.8906
+      },
+      "v4_test": {
+        "with_merch_cat_acc": 0.9389,
+        "with_merch_subcat_acc": 0.8627,
+        "raw_only_cat_acc": 0.8638
+      },
+      "v5_hard_test": {
+        "with_merch_cat_acc": 0.7897,
+        "with_merch_subcat_acc": 0.729,
+        "raw_only_cat_acc": 0.7397
+      },
+      "track3_realKindExact": 0.7864,
+      "track5_notif_trapRejection": 0.9869,
+      "track5_oodMiscSafety": 0.8553,
+      "search": {
+        "recallAt5": 0.8842,
+        "recallAt10": 0.9132,
+        "mrrAt10": 0.815,
+        "oodFpr": 0.0333
+      },
+      "quickEntry_categoryAcc": 0.9766,
+      "receipt_cat_acc": 0.676
+    },
+    "foundry_v8": {
+      "file": "java_eval_cand_foundry_v8.json",
+      "parity": {
+        "mlrr_max_logit_diff": 9e-06,
+        "search_max_emb_diff": 0.545846,
+        "mlcl_max_prob_diff": 0,
+        "notif_gate_max_logit_diff": 3.723673
+      },
+      "v3_holdout": {
+        "with_merch_cat_acc": 0.8906,
+        "raw_only_cat_acc": 0.888
+      },
+      "v4_test": {
+        "with_merch_cat_acc": 0.9377,
+        "with_merch_subcat_acc": 0.8585,
+        "raw_only_cat_acc": 0.8589
+      },
+      "v5_hard_test": {
+        "with_merch_cat_acc": 0.7997,
+        "with_merch_subcat_acc": 0.7363,
+        "raw_only_cat_acc": 0.739
+      },
+      "track3_realKindExact": 0.7893,
+      "track5_notif_trapRejection": 1,
+      "track5_oodMiscSafety": 0.9649,
+      "search": {
+        "recallAt5": 0.8842,
+        "recallAt10": 0.9132,
+        "mrrAt10": 0.815,
+        "oodFpr": 0.0333
+      },
+      "quickEntry_categoryAcc": 0.9792,
+      "receipt_cat_acc": 0.674
+    }
+  },
+  "before_vs_after": {
+    "search_recallAt5": [
+      0.8842,
+      0.8947
+    ],
+    "search_recallAt10": [
+      0.9132,
+      0.9158
+    ],
+    "search_mrrAt10": [
+      0.815,
+      0.8044
+    ],
+    "search_oodFpr": [
+      0.0333,
+      0.0333
+    ],
+    "search_zero_lexical_overlap": [
+      0.8153,
+      0.8217
+    ],
+    "search_concept": [
+      0.9282,
+      0.9426
+    ],
+    "search_recallAt5ByLang_en": [
+      0.9211,
+      0.9342
+    ],
+    "search_recallAt5ByLang_bm": [
+      0.8911,
+      0.901
+    ],
+    "search_recallAt5ByLang_mg": [
+      0.87,
+      0.88
+    ],
+    "search_recallAt5ByLang_zh": [
+      0.8641,
+      0.8738
+    ],
+    "search_bench1kWarmMs": [
+      4.04,
+      3.57
+    ]
+  }
+}

@@ -1,0 +1,498 @@
+{
+  "phase_e_baseline": "colab\\outputs_phasee\\java_eval_after.json",
+  "phase_f_final": "colab\\outputs_phasef\\java_eval_after.json",
+  "shipped_ml_assets_bytes": {
+    "moneylens_classifier.bin.gz": 976249,
+    "moneylens_merchant_canon.bin.gz": 450031,
+    "moneylens_notif_gate.bin.gz": 199163,
+    "moneylens_receipt_tagger.json.gz": 128225,
+    "moneylens_reranker.bin.gz": 1344796,
+    "moneylens_search.bin.gz": 432963
+  },
+  "track3_hard_blind": {
+    "trapRejection": {
+      "phase_e": 0.9655,
+      "phase_f": 0.9973,
+      "delta": 0.0318
+    },
+    "capturePrecision": {
+      "phase_e": 0.9721,
+      "phase_f": 0.9977,
+      "delta": 0.0256
+    },
+    "realCaptureRecall": {
+      "phase_e": 0.9457,
+      "phase_f": 0.9471,
+      "delta": 0.0014
+    },
+    "realAmountExact": {
+      "phase_e": 0.9457,
+      "phase_f": 0.9471,
+      "delta": 0.0014
+    },
+    "realKindExact": {
+      "phase_e": 0.7893,
+      "phase_f": 0.9136,
+      "delta": 0.1243
+    },
+    "bySubtype_strictRate": {
+      "trap_otp": {
+        "phase_e": 1,
+        "phase_f": 1,
+        "delta": 0
+      },
+      "real_reload": {
+        "phase_e": 0.1676,
+        "phase_f": 0.9721,
+        "delta": 0.8045
+      },
+      "trap_bill": {
+        "phase_e": 0.9545,
+        "phase_f": 0.9545,
+        "delta": 0.0
+      },
+      "trap_promo": {
+        "phase_e": 1,
+        "phase_f": 1,
+        "delta": 0
+      },
+      "trap_bill_promo_pending": {
+        "phase_e": 1,
+        "phase_f": 1,
+        "delta": 0
+      },
+      "real_expense": {
+        "phase_e": 0.9522,
+        "phase_f": 0.9522,
+        "delta": 0.0
+      },
+      "real_transfer": {
+        "phase_e": 0.6774,
+        "phase_f": 0.8157,
+        "delta": 0.1383
+      },
+      "real_income": {
+        "phase_e": 0.9728,
+        "phase_f": 0.9728,
+        "delta": 0.0
+      },
+      "trap_fail": {
+        "phase_e": 0.87,
+        "phase_f": 0.9964,
+        "delta": 0.1264
+      },
+      "real_refund": {
+        "phase_e": 0.7882,
+        "phase_f": 0.7882,
+        "delta": 0.0
+      }
+    },
+    "byLang_strictRate": {
+      "zh:trap": {
+        "phase_e": 1,
+        "phase_f": 1,
+        "delta": 0
+      },
+      "bm:real": {
+        "phase_e": 0.7227,
+        "phase_f": 0.9412,
+        "delta": 0.2185
+      },
+      "bm:trap": {
+        "phase_e": 0.8588,
+        "phase_f": 0.9924,
+        "delta": 0.1336
+      },
+      "manglish:real": {
+        "phase_e": 0.7589,
+        "phase_f": 0.863,
+        "delta": 0.1041
+      },
+      "manglish:trap": {
+        "phase_e": 0.9967,
+        "phase_f": 0.9967,
+        "delta": 0.0
+      },
+      "zh:real": {
+        "phase_e": 0.8156,
+        "phase_f": 0.8939,
+        "delta": 0.0783
+      },
+      "en:trap": {
+        "phase_e": 1,
+        "phase_f": 1,
+        "delta": 0
+      },
+      "en:real": {
+        "phase_e": 0.8688,
+        "phase_f": 0.9625,
+        "delta": 0.0937
+      }
+    }
+  },
+  "track5_adversarial_blind": {
+    "notif_gate": {
+      "trapRejection": {
+        "phase_e": 1,
+        "phase_f": 1,
+        "delta": 0
+      },
+      "realCaptureRecall": {
+        "phase_e": 1,
+        "phase_f": 1,
+        "delta": 0
+      },
+      "realKindExact": {
+        "phase_e": 1,
+        "phase_f": 1,
+        "delta": 0
+      },
+      "realAmountExact": {
+        "phase_e": 1,
+        "phase_f": 1,
+        "delta": 0
+      }
+    },
+    "parser_receipt": {
+      "oodMiscSafety": {
+        "phase_e": 0.8553,
+        "phase_f": 0.8553,
+        "delta": 0.0
+      },
+      "multiAmountExact": {
+        "phase_e": 1,
+        "phase_f": 1,
+        "delta": 0
+      },
+      "receiptTotalExact": {
+        "phase_e": 1,
+        "phase_f": 1,
+        "delta": 0
+      }
+    },
+    "lhdn_tax": {
+      "claimableRecall": {
+        "phase_e": 1,
+        "phase_f": 1,
+        "delta": 0
+      },
+      "nonClaimableRejection": {
+        "phase_e": 1,
+        "phase_f": 1,
+        "delta": 0
+      }
+    },
+    "quick_search": {
+      "quickAccountExact": {
+        "phase_e": 0.9375,
+        "phase_f": 0.9375,
+        "delta": 0.0
+      },
+      "quickAmountExact": {
+        "phase_e": 1,
+        "phase_f": 1,
+        "delta": 0
+      },
+      "searchOodFpr": {
+        "phase_e": 0,
+        "phase_f": 0,
+        "delta": 0
+      },
+      "quickKindExact": {
+        "phase_e": 1,
+        "phase_f": 1,
+        "delta": 0
+      }
+    },
+    "twin_dedup": {
+      "trueTwinRecall": {
+        "phase_e": 1,
+        "phase_f": 1,
+        "delta": 0
+      },
+      "nonDupPrecision": {
+        "phase_e": 1,
+        "phase_f": 1,
+        "delta": 0
+      }
+    }
+  },
+  "classifier_suites": {
+    "v3_holdout": {
+      "with_merch_cat_acc": {
+        "phase_e": 0.8932,
+        "phase_f": 0.8932,
+        "delta": 0.0
+      },
+      "with_merch_subcat_acc": {
+        "phase_e": 0.8177,
+        "phase_f": 0.8177,
+        "delta": 0.0
+      },
+      "raw_only_cat_acc": {
+        "phase_e": 0.8906,
+        "phase_f": 0.8906,
+        "delta": 0.0
+      },
+      "raw_only_subcat_acc": {
+        "phase_e": 0.8099,
+        "phase_f": 0.8099,
+        "delta": 0.0
+      },
+      "parsed_rate": {
+        "phase_e": 0.8828,
+        "phase_f": 0.8828,
+        "delta": 0.0
+      }
+    },
+    "v4_test": {
+      "with_merch_cat_acc": {
+        "phase_e": 0.9389,
+        "phase_f": 0.9389,
+        "delta": 0.0
+      },
+      "with_merch_subcat_acc": {
+        "phase_e": 0.8627,
+        "phase_f": 0.8627,
+        "delta": 0.0
+      },
+      "raw_only_cat_acc": {
+        "phase_e": 0.8638,
+        "phase_f": 0.8638,
+        "delta": 0.0
+      },
+      "raw_only_subcat_acc": {
+        "phase_e": 0.7924,
+        "phase_f": 0.7924,
+        "delta": 0.0
+      },
+      "parsed_rate": {
+        "phase_e": 0.9232,
+        "phase_f": 0.9232,
+        "delta": 0.0
+      }
+    },
+    "v5_hard_test": {
+      "with_merch_cat_acc": {
+        "phase_e": 0.7897,
+        "phase_f": 0.7897,
+        "delta": 0.0
+      },
+      "with_merch_subcat_acc": {
+        "phase_e": 0.729,
+        "phase_f": 0.729,
+        "delta": 0.0
+      },
+      "raw_only_cat_acc": {
+        "phase_e": 0.7397,
+        "phase_f": 0.7397,
+        "delta": 0.0
+      },
+      "raw_only_subcat_acc": {
+        "phase_e": 0.6796,
+        "phase_f": 0.6796,
+        "delta": 0.0
+      },
+      "parsed_rate": {
+        "phase_e": 0.8111,
+        "phase_f": 0.8117,
+        "delta": 0.0006
+      }
+    },
+    "ood_misc_test": {
+      "abstention_with_merch": {
+        "phase_e": 1,
+        "phase_f": 1,
+        "delta": 0
+      },
+      "abstention_raw_only": {
+        "phase_e": 1,
+        "phase_f": 1,
+        "delta": 0
+      }
+    }
+  },
+  "receipt_holdout_real_ocr": {
+    "eval_phasee_java": {
+      "merchant_match": {
+        "phase_e": 0.917,
+        "phase_f": 0.917,
+        "delta": 0.0
+      },
+      "amount_exact": {
+        "phase_e": 0.984,
+        "phase_f": 0.984,
+        "delta": 0.0
+      },
+      "date_exact": {
+        "phase_e": 0.975,
+        "phase_f": 0.975,
+        "delta": 0.0
+      },
+      "lhdn_tin_exact": {
+        "phase_e": 0.9691,
+        "phase_f": 0.9691,
+        "delta": 0.0
+      },
+      "sst_exact": {
+        "phase_e": 0.973,
+        "phase_f": 0.973,
+        "delta": 0.0
+      },
+      "items_extracted_rate": {
+        "phase_e": 0.997,
+        "phase_f": 0.997,
+        "delta": 0.0
+      },
+      "cat_acc": {
+        "phase_e": 0.676,
+        "phase_f": 0.676,
+        "delta": 0.0
+      },
+      "subcat_acc": {
+        "phase_e": 0.605,
+        "phase_f": 0.605,
+        "delta": 0.0
+      }
+    },
+    "receipt_parser_parse_direct": {
+      "n": 1000,
+      "cat_acc": {
+        "phase_e": 0.832,
+        "phase_f": 0.853,
+        "delta": 0.021
+      },
+      "subcat_acc": {
+        "phase_e": null,
+        "phase_f": 0.786
+      }
+    }
+  },
+  "track4": {
+    "search": {
+      "recallAt5": {
+        "phase_e": 0.8947,
+        "phase_f": 0.8947,
+        "delta": 0.0
+      },
+      "recallAt10": {
+        "phase_e": 0.9158,
+        "phase_f": 0.9158,
+        "delta": 0.0
+      },
+      "mrrAt10": {
+        "phase_e": 0.8044,
+        "phase_f": 0.8044,
+        "delta": 0.0
+      },
+      "oodFpr": {
+        "phase_e": 0.0333,
+        "phase_f": 0.0333,
+        "delta": 0.0
+      },
+      "bench1kWarmMs": {
+        "phase_e": 3.57,
+        "phase_f": 6.88,
+        "delta": 3.31
+      }
+    },
+    "quickEntry": {
+      "categoryAcc": {
+        "phase_e": 0.9766,
+        "phase_f": 0.9766,
+        "delta": 0.0
+      },
+      "kindExact": {
+        "phase_e": 0.9975,
+        "phase_f": 0.9975,
+        "delta": 0.0
+      },
+      "accountExact": {
+        "phase_e": 0.9863,
+        "phase_f": 0.9863,
+        "delta": 0.0
+      },
+      "amountExact": {
+        "phase_e": 1,
+        "phase_f": 1,
+        "delta": 0
+      },
+      "dateExact": {
+        "phase_e": 1,
+        "phase_f": 1,
+        "delta": 0
+      }
+    }
+  },
+  "candidate_gate_outcomes": {
+    "search_v6_cal": {
+      "status": "REJECTED_KEPT_V5",
+      "candidate_path": "colab/outputs_phasef/moneylens_search_v6_cal.bin.gz",
+      "bytes": 432267,
+      "parity": {
+        "mlrr_max_logit_diff": 1.962666,
+        "search_max_emb_diff": 0,
+        "mlcl_max_prob_diff": 0.034701,
+        "notif_gate_max_logit_diff": 3.723673
+      },
+      "search": {
+        "recallAt5": 0.9079,
+        "recallAt10": 0.9421,
+        "mrrAt10": 0.8325,
+        "oodFpr": 0.0333
+      },
+      "quickEntry_categoryAcc": 0.9714,
+      "shipped_v5_quickEntry_categoryAcc": 0.9766,
+      "reason": "Dev calibration raised blind search recallAt5 (0.8947->0.9079) and mrrAt10 (0.8044->0.8325) with 0 parity diff, but regressed quickEntry.categoryAcc below shipped Search v5 gate (>= 0.9766): 0.9714 at semTh=0.250 clsTh=0.62 clsMg=0.10 (and 0.9753 at 0.265/0.42/0.06)."
+    },
+    "notification_gate_v5_1": {
+      "status": "REJECTED_KEPT_V2",
+      "candidate_path": "colab/outputs_phasef/moneylens_notif_gate_v5_1.bin.gz",
+      "bytes": 199216,
+      "parity": {
+        "notif_gate_max_logit_diff": 1e-06
+      },
+      "track5_notif_gate": {
+        "trapRejection": 0.9904,
+        "realAmountExact": 1,
+        "trapCount": 1143,
+        "realCaptureRecall": 1,
+        "realCount": 457,
+        "realKindExact": 1
+      },
+      "track3_hard_blind": {
+        "trapRejection": 0.9964,
+        "realCaptureRecall": 0.9514,
+        "realKindExact": 0.8971,
+        "real_income": 0.8638,
+        "real_expense": 0.9724
+      },
+      "reason": "Passed size budget (199216 <= 245760) and parity (1e-06 < 0.02), and lifted track3 realCaptureRecall (0.9471->0.9514) and real_expense (0.9522->0.9724), but regressed track5_adversarial_blind.notif_gate.trapRejection (1.0->0.9904), track3 trapRejection (0.9973->0.9964), realKindExact (0.9136->0.8971), and real_income (0.9728->0.8638)."
+    },
+    "foundry_v8_1": {
+      "status": "REJECTED_KEPT_V6",
+      "candidate_paths": [
+        "colab/outputs_phasef/moneylens_classifier_v8_1.bin.gz",
+        "colab/outputs_phasef/moneylens_reranker_v8_1.bin.gz"
+      ],
+      "bytes": {
+        "classifier": 975967,
+        "reranker": 1344036
+      },
+      "parity": {
+        "mlrr_max_logit_diff": 0.072379,
+        "mlcl_max_prob_diff": 0
+      },
+      "v3_holdout_with_merch_cat_acc": 0.8802,
+      "v4_test_with_merch_cat_acc": 0.9331,
+      "v5_hard_test_with_merch_cat_acc": 0.769,
+      "ood_misc_test": {
+        "abstention_with_merch": 1,
+        "abstention_raw_only": 0.995,
+        "n": 200
+      },
+      "track5_oodMiscSafety": 0.7719,
+      "reason": "Passed size budgets (975967 < 1000000; 1344036 < 1380000), but failed parity (mlrr_max_logit_diff=0.072379 >= 0.02) and regressed v3_holdout (0.8802 < 0.8932), v4_test (0.9331 < 0.9389), v5_hard_test (0.7690 < 0.7897), and track5 oodMiscSafety (0.7719 < 0.8553)."
+    }
+  }
+}

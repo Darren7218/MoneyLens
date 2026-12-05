@@ -1,0 +1,296 @@
+{
+  "track3_hard_blind": {
+    "trapRejection": 0.9655,
+    "realAmountExact": 0.9457,
+    "trapCount": 1100,
+    "capturePrecision": 0.9721,
+    "realCaptureRecall": 0.9457,
+    "bySubtype": {
+      "trap_otp": {
+        "strictRate": 1,
+        "capOrRejRate": 1,
+        "n": 342
+      },
+      "real_reload": {
+        "strictRate": 0.1676,
+        "capOrRejRate": 0.9832,
+        "n": 179
+      },
+      "trap_bill": {
+        "strictRate": 0.9545,
+        "capOrRejRate": 0.9545,
+        "n": 44
+      },
+      "trap_promo": {
+        "strictRate": 1,
+        "capOrRejRate": 1,
+        "n": 50
+      },
+      "trap_bill_promo_pending": {
+        "strictRate": 1,
+        "capOrRejRate": 1,
+        "n": 387
+      },
+      "real_expense": {
+        "strictRate": 0.9522,
+        "capOrRejRate": 0.9614,
+        "n": 544
+      },
+      "real_transfer": {
+        "strictRate": 0.6774,
+        "capOrRejRate": 0.9447,
+        "n": 217
+      },
+      "real_income": {
+        "strictRate": 0.9728,
+        "capOrRejRate": 0.9883,
+        "n": 257
+      },
+      "trap_fail": {
+        "strictRate": 0.87,
+        "capOrRejRate": 0.87,
+        "n": 277
+      },
+      "real_refund": {
+        "strictRate": 0.7882,
+        "capOrRejRate": 0.8177,
+        "n": 203
+      }
+    },
+    "realCount": 1400,
+    "realKindExact": 0.7893,
+    "byLang": {
+      "zh:trap": {
+        "strictRate": 1,
+        "capOrRejRate": 1,
+        "n": 215
+      },
+      "bm:real": {
+        "strictRate": 0.7227,
+        "capOrRejRate": 0.9776,
+        "n": 357
+      },
+      "bm:trap": {
+        "strictRate": 0.8588,
+        "capOrRejRate": 0.8588,
+        "n": 262
+      },
+      "manglish:real": {
+        "strictRate": 0.7589,
+        "capOrRejRate": 0.8849,
+        "n": 365
+      },
+      "manglish:trap": {
+        "strictRate": 0.9967,
+        "capOrRejRate": 0.9967,
+        "n": 300
+      },
+      "zh:real": {
+        "strictRate": 0.8156,
+        "capOrRejRate": 0.9413,
+        "n": 358
+      },
+      "en:trap": {
+        "strictRate": 1,
+        "capOrRejRate": 1,
+        "n": 323
+      },
+      "en:real": {
+        "strictRate": 0.8688,
+        "capOrRejRate": 0.9844,
+        "n": 320
+      }
+    }
+  },
+  "track5_adversarial_blind": {
+    "notif_gate": {
+      "trapRejection": 1,
+      "realAmountExact": 1,
+      "trapCount": 1143,
+      "realCaptureRecall": 1,
+      "realCount": 457,
+      "realKindExact": 1
+    },
+    "parser_receipt": {
+      "oodCount": 228,
+      "multiCount": 230,
+      "oodMiscSafety": 0.8553,
+      "multiAmountExact": 1,
+      "receiptCount": 342,
+      "receiptTotalExact": 1
+    },
+    "lhdn_tax": {
+      "claimableRecall": 1,
+      "nonClaimableRejection": 1
+    },
+    "quick_search": {
+      "quickAccountExact": 0.9375,
+      "quickAmountExact": 1,
+      "searchOodFpr": 0,
+      "quickKindExact": 1
+    },
+    "twin_dedup": {
+      "trueTwinRecall": 1,
+      "nonDupPrecision": 1
+    }
+  },
+  "v5_hard_test": {
+    "with_merch_cat_acc": 0.7897,
+    "raw_only_cat_acc": 0.7397,
+    "parsed_rate": 0.8111,
+    "with_merch_subcat_acc": 0.729,
+    "raw_only_subcat_acc": 0.6796,
+    "n": 1498,
+    "by_edge_case": {
+      "v5_disambiguation_lhdn": {
+        "with_merch_cat_acc": 0.7273,
+        "raw_only_cat_acc": 0.7338,
+        "n": 154
+      },
+      "v5_digital_bnpl_fx": {
+        "with_merch_cat_acc": 0.7773,
+        "raw_only_cat_acc": 0.8297,
+        "n": 229
+      },
+      "v5_receipt_item_body": {
+        "with_merch_cat_acc": 0.9365,
+        "raw_only_cat_acc": 0.9365,
+        "n": 126
+      },
+      "v5_truncated_gateway": {
+        "with_merch_cat_acc": 0.7454,
+        "raw_only_cat_acc": 0.6089,
+        "n": 652
+      },
+      "v5_multilingual_bm_cjk": {
+        "with_merch_cat_acc": 0.8576,
+        "raw_only_cat_acc": 0.8605,
+        "n": 337
+      }
+    }
+  },
+  "v3_holdout": {
+    "with_merch_cat_acc": 0.8932,
+    "raw_only_cat_acc": 0.8906,
+    "parsed_rate": 0.8828,
+    "with_merch_subcat_acc": 0.8177,
+    "raw_only_subcat_acc": 0.8099,
+    "n": 384,
+    "by_edge_case": {
+      "unknown": {
+        "with_merch_cat_acc": 0.8932,
+        "raw_only_cat_acc": 0.8906,
+        "n": 384
+      }
+    }
+  },
+  "ood_misc_test": {
+    "abstention_with_merch": 1,
+    "abstention_raw_only": 1,
+    "n": 200
+  },
+  "receipt_holdout_real_ocr": {
+    "merchant_match": 0.917,
+    "date_exact": 0.975,
+    "lhdn_tin_exact": 0.9691,
+    "cat_acc": 0.676,
+    "items_extracted_rate": 0.997,
+    "n": 1000,
+    "amount_exact": 0.984,
+    "subcat_acc": 0.605,
+    "sst_exact": 0.973
+  },
+  "assetsDir": "app\\src\\main\\assets",
+  "v4_test": {
+    "with_merch_cat_acc": 0.9389,
+    "raw_only_cat_acc": 0.8638,
+    "parsed_rate": 0.9232,
+    "with_merch_subcat_acc": 0.8627,
+    "raw_only_subcat_acc": 0.7924,
+    "n": 5938,
+    "by_edge_case": {
+      "split_bill_p2p": {
+        "with_merch_cat_acc": 0.9513,
+        "raw_only_cat_acc": 0.9391,
+        "n": 493
+      },
+      "lhdn_notification": {
+        "with_merch_cat_acc": 0.9087,
+        "raw_only_cat_acc": 0.9063,
+        "n": 427
+      },
+      "thermal_receipt_noisy_ocr": {
+        "with_merch_cat_acc": 0.9583,
+        "raw_only_cat_acc": 0.9297,
+        "n": 384
+      },
+      "truncated_merchant": {
+        "with_merch_cat_acc": 0.9577,
+        "raw_only_cat_acc": 0.5717,
+        "n": 1039
+      },
+      "foreign_currency_fx": {
+        "with_merch_cat_acc": 0.952,
+        "raw_only_cat_acc": 0.9295,
+        "n": 709
+      },
+      "ewallet_bnpl_digital": {
+        "with_merch_cat_acc": 0.9085,
+        "raw_only_cat_acc": 0.9161,
+        "n": 918
+      },
+      "standard_bank_push": {
+        "with_merch_cat_acc": 0.9414,
+        "raw_only_cat_acc": 0.9319,
+        "n": 1484
+      },
+      "lhdn_receipt": {
+        "with_merch_cat_acc": 0.962,
+        "raw_only_cat_acc": 0.962,
+        "n": 316
+      },
+      "seed_v3": {
+        "with_merch_cat_acc": 0.8631,
+        "raw_only_cat_acc": 0.8393,
+        "n": 168
+      }
+    }
+  },
+  "track4": {
+    "search": {
+      "oodFpr": 0.0333,
+      "recallAt5ByLang": {
+        "en": 0.9342,
+        "mg": 0.88,
+        "bm": 0.901,
+        "zh": 0.8738
+      },
+      "recallAt5": 0.8947,
+      "recallAt10": 0.9158,
+      "recallAt5BySlice": {
+        "lhdn_tax": 1,
+        "concept": 0.9426,
+        "zero_lexical_overlap": 0.8217,
+        "structured_constraint": 1,
+        "kind_filter": 1
+      },
+      "bench1kWarmMs": 3.57,
+      "mrrAt10": 0.8044,
+      "n": 380
+    },
+    "quickEntry": {
+      "amountExact": 1,
+      "categoryByLang": {
+        "en": 0.9698,
+        "mg": 0.9749,
+        "bm": 0.9785,
+        "zh": 0.9839
+      },
+      "accountExact": 0.9863,
+      "kindExact": 0.9975,
+      "categoryAcc": 0.9766,
+      "n": 800,
+      "dateExact": 1
+    }
+  }
+}

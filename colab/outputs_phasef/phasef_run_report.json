@@ -1,0 +1,118 @@
+{
+  "errors": {},
+  "stage_f1_notif_gate_v5_1": {
+    "stage_seconds": 3279.6,
+    "teachers": {
+      "bge_m3_dev_acc": 0.9593,
+      "e5_large_dev_acc": 0.9754,
+      "ensemble_dev_acc": 0.9739,
+      "weights": [
+        0.55,
+        0.45
+      ]
+    },
+    "train_count": 42000,
+    "dev_count": 4600,
+    "num_buckets": 5632,
+    "gz_bytes": 199216,
+    "temperature": 0.85,
+    "dev_metrics_int8": {
+      "accuracy": 0.9646,
+      "trapRejection": 0.9745,
+      "realCaptureRecall": 0.954,
+      "realKindExact": 0.9482,
+      "incomeAcc": 1.0,
+      "expenseAcc": 0.9228
+    },
+    "blind_exclusion_verified": true
+  },
+  "stage_f2_foundry_v8_1": {
+    "total_seconds": 9905.3,
+    "v6_synth_used": 7538,
+    "v7_synth_used": 2091,
+    "v8_in_kept": 3871,
+    "v8_ood_train_used": 1650,
+    "ensemble": {
+      "weights": [
+        0.259,
+        0.2588,
+        0.4822
+      ],
+      "individual_temps": [
+        0.9342,
+        0.9874,
+        0.6513
+      ],
+      "v3_holdout": {
+        "raw_only": {
+          "cat_acc": 0.9427,
+          "subcat_acc": 0.9167,
+          "subcat_macro_f1": 0.9035,
+          "nll": 0.3287,
+          "ece": 0.0515,
+          "brier": 0.1285
+        },
+        "with_merchant": {
+          "cat_acc": 0.9505,
+          "subcat_acc": 0.9219,
+          "subcat_macro_f1": 0.9069,
+          "nll": 0.3264,
+          "ece": 0.0409,
+          "brier": 0.1243
+        }
+      },
+      "v4_test": {
+        "raw_only": {
+          "cat_acc": 0.9328,
+          "subcat_acc": 0.906,
+          "subcat_macro_f1": 0.8866,
+          "nll": 0.3938,
+          "ece": 0.0495,
+          "brier": 0.1399
+        },
+        "with_merchant": {
+          "cat_acc": 0.9757,
+          "subcat_acc": 0.9564,
+          "subcat_macro_f1": 0.9533,
+          "nll": 0.1749,
+          "ece": 0.0306,
+          "brier": 0.0701
+        }
+      },
+      "v5_hard_test": {
+        "raw_only": {
+          "cat_acc": 0.8738,
+          "subcat_acc": 0.8445,
+          "subcat_macro_f1": 0.8353,
+          "nll": 0.7018,
+          "ece": 0.0203,
+          "brier": 0.2003
+        },
+        "with_merchant": {
+          "cat_acc": 0.9413,
+          "subcat_acc": 0.9206,
+          "subcat_macro_f1": 0.9166,
+          "nll": 0.3602,
+          "ece": 0.0286,
+          "brier": 0.1209
+        }
+      }
+    },
+    "stage1_prod_gz": 975967,
+    "stage1_prod_features": 26047,
+    "stage1_cal_metrics": {
+      "cat_acc": 0.9138,
+      "subcat_acc": 0.8952,
+      "subcat_macro_f1": 0.8454,
+      "nll": 0.4934,
+      "ece": 0.1042,
+      "brier": 0.1799
+    },
+    "stage2_prod_gz": 1344036,
+    "stage2_temp": 0.8384,
+    "stage2_ood_thresh": 0.18,
+    "stage2_best_cal_macro_f1": 0.8167,
+    "zero_holdout_leakage": true
+  },
+  "total_seconds": 13186.0
+}

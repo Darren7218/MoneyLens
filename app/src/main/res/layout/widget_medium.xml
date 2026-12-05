@@ -49,6 +49,10 @@
         android:textColor="#F5F8F5"
         android:textSize="18sp"
         android:textStyle="bold"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="12sp"
+        android:autoSizeMaxTextSize="18sp"
+        android:autoSizeStepGranularity="1sp"
         android:maxLines="1"
         android:ellipsize="end" />
 
@@ -78,12 +82,18 @@
             android:layout_weight="1"
             android:layout_height="34dp"
             android:minHeight="34dp"
+            android:paddingLeft="4dp"
+            android:paddingRight="4dp"
             android:background="@drawable/widget_pill_emerald"
             android:text="+ Expense"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
             android:textSize="11sp"
             android:textStyle="bold"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="9sp"
+            android:autoSizeMaxTextSize="11sp"
+            android:autoSizeStepGranularity="1sp"
             android:maxLines="1"
             android:ellipsize="end" />
 
@@ -95,12 +105,18 @@
             android:layout_height="34dp"
             android:minHeight="34dp"
             android:layout_marginLeft="6dp"
+            android:paddingLeft="4dp"
+            android:paddingRight="4dp"
             android:background="@drawable/widget_pill_emerald"
             android:text="Inbox"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
             android:textSize="11sp"
             android:textStyle="bold"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="9sp"
+            android:autoSizeMaxTextSize="11sp"
+            android:autoSizeStepGranularity="1sp"
             android:maxLines="1"
             android:ellipsize="end" />
     </LinearLayout>

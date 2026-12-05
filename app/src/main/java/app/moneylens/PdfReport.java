@@ -99,11 +99,30 @@ public final class PdfReport {
    }
 
    JSONArray friends=shared.optJSONArray("friends");
-   if(friends!=null&&friends.length()>0){
+   boolean hasSplits=friends!=null&&friends.length()>0;
+   if(hasSplits){
     r.section("6. Open Split-Bill Receivables ("+rm(shared.optLong("totalOwed"))+")");
     for(int i=0;i<friends.length();i++){
      JSONObject fr=friends.getJSONObject(i);
      r.row(fr.optString("person")+" ("+fr.optInt("count")+" open item"+(fr.optInt("count")==1?"":"s")+", since "+fr.optString("oldestDate")+")",rm(fr.optLong("totalOwed")),r.bodyPaint,r.boldPaint);
+    }
+   }
+
+   JSONArray accts=state.optJSONArray("accounts");
+   if(accts!=null&&accts.length()>0){
+    r.section((hasSplits?"7. ":"6. ")+"Active Accounts & Credit Utilization");
+    for(int i=0;i<accts.length();i++){
+     JSONObject a=accts.getJSONObject(i);
+     if(a.optBoolean("archived"))continue;
+     String aid=a.getString("id"),type=a.optString("type","bank");
+     long bal=Finance.balance(state,aid,"9999-12-31"),lim=a.optLong("creditLimit",0L);
+     String right=rm(bal);
+     if("card".equals(type)&&lim>0L){
+      long owed=bal<0L?-bal:0L;
+      int pct=(int)Math.min(100L,Math.round(owed*100.0/lim));
+      right+=" ("+pct+"% of "+rm(lim)+")";
+     }
+     r.row(a.getString("name")+" ["+type+"]",right,r.bodyPaint,r.boldPaint);
     }
    }
 

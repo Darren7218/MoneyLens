@@ -80,6 +80,7 @@ public final class Vault {
         .putBoolean("privacyBlur",st.optBoolean("privacyBlur",false))
         .putBoolean("darkMode","dark".equals(st.optString("theme","light")))
         .putInt("lockTimeoutSec",st.optInt("lockTimeoutSec",0))
+        .putInt("uiScale",st.optInt("uiScale",100))
         .putString("lang",st.optString("lang","en"))
         .putString("topQuickPhrase",topQuickPhrase)
         .putString("topQuickLabel",topQuickLabel)
@@ -130,8 +131,31 @@ public final class Vault {
     JSONObject s=Ledger.apply(read(c),action,args);write(c,s);return s;
   }
   public static synchronized byte[] backupPlain(Context c)throws Exception{
+    return backupPlainBounded(c,BackupArchive.MAX);
+  }
+  public static synchronized byte[] backupPlainBounded(Context c,int maxBytes)throws Exception{
     JSONObject s=read(c);s.put("drafts",new JSONArray()).put("seen",new JSONArray()).put("sources",new JSONArray());s.getJSONObject("settings").put("appLock",false);
-    java.util.Map<String,byte[]> files=new java.util.LinkedHashMap<>();JSONArray meta=s.getJSONArray("receipts"),keep=new JSONArray();java.util.Set<String> used=new java.util.HashSet<>();JSONArray tx=s.getJSONArray("transactions");for(int i=0;i<tx.length();i++){String id=tx.getJSONObject(i).optString("receiptId");if(!id.isEmpty())used.add(id);}for(int i=0;i<meta.length();i++){JSONObject r=meta.getJSONObject(i);String id=r.getString("id");if(used.contains(id)){files.put(id,receipt(c,id));keep.put(r);}}s.put("receipts",keep);return BackupArchive.pack(s,files);
+    java.util.Map<String,byte[]> files=new java.util.LinkedHashMap<>();JSONArray meta=s.getJSONArray("receipts"),keep=new JSONArray();java.util.List<String> orderedIds=new java.util.ArrayList<>();java.util.Set<String> seenIds=new java.util.HashSet<>();JSONArray tx=s.getJSONArray("transactions");
+    for(int i=tx.length()-1;i>=0;i--){String id=tx.getJSONObject(i).optString("receiptId");if(!id.isEmpty()&&seenIds.add(id))orderedIds.add(id);}
+    java.util.Map<String,JSONObject> metaMap=new java.util.LinkedHashMap<>();
+    for(int i=0;i<meta.length();i++){JSONObject r=meta.getJSONObject(i);metaMap.put(r.getString("id"),r);}
+    byte[] baseProbe=BackupArchive.pack(new JSONObject(s.toString()).put("receipts",new JSONArray()),files);
+    long budget=Math.max(0L,(long)maxBytes-baseProbe.length-4096L);
+    java.util.Set<String> includedIds=new java.util.HashSet<>();
+    for(String id:orderedIds){
+      JSONObject r=metaMap.get(id);if(r==null)continue;
+      try{
+        byte[] img=receipt(c,id);
+        if(budget>=img.length){
+          files.put(id,img);keep.put(r);includedIds.add(id);budget-=img.length;
+        }
+      }catch(Exception ignored){}
+    }
+    if(includedIds.size()<orderedIds.size()){
+      for(int i=0;i<tx.length();i++){JSONObject t=tx.getJSONObject(i);String rid=t.optString("receiptId");if(!rid.isEmpty()&&!includedIds.contains(rid))t.remove("receiptId");}
+    }
+    s.put("receipts",keep);
+    return BackupArchive.pack(s,files);
   }
   public static synchronized byte[] exportBackup(Context c,char[] password)throws Exception{return Crypto.backup(backupPlain(c),password);}
   public static final class InspectedBackup {
@@ -151,6 +175,44 @@ public final class Vault {
     AtomicFile old=file(c);if(old.getBaseFile().exists())atomic(new AtomicFile(new File(c.getNoBackupFilesDir(),"before-restore.vault")),old.readFully());
     write(c,s);
     return s;
+  }
+  public static synchronized JSONObject applyMergedContents(Context c,BackupArchive.Contents remoteContents)throws Exception{
+    JSONObject local=read(c);
+    JSONObject merged=Finance.mergeStates(local,remoteContents.state);
+    for(java.util.Map.Entry<String,byte[]> entry:remoteContents.receipts.entrySet()){
+      File existing=new File(c.getNoBackupFilesDir(),"receipts/"+entry.getKey());
+      if(!existing.exists())writeSecret(c,"receipts/"+entry.getKey(),entry.getValue());
+    }
+    AtomicFile old=file(c);if(old.getBaseFile().exists())atomic(new AtomicFile(new File(c.getNoBackupFilesDir(),"before-restore.vault")),old.readFully());
+    write(c,merged);
+    return merged;
+  }
+  public static File googleBackupFile(Context c){return new File(new File(c.getFilesDir(),"google-backup"),"latest.moneylens");}
+  public static File googleBackupMetaFile(Context c){return new File(new File(c.getFilesDir(),"google-backup"),"meta.json");}
+  public static boolean hasGoogleBackupCopy(Context c){File f=googleBackupFile(c);return f.exists()&&f.length()>=50L;}
+  public static JSONObject readGoogleBackupMeta(Context c){
+    try{
+      File mf=googleBackupMetaFile(c);if(!mf.exists())return null;
+      return new JSONObject(new String(new AtomicFile(mf).readFully(),StandardCharsets.UTF_8));
+    }catch(Exception ignored){return null;}
+  }
+  public static synchronized void writeGoogleBackupBytes(Context c,byte[] encryptedBytes,int txCount,long updatedAt)throws Exception{
+    File f=googleBackupFile(c);f.getParentFile().mkdirs();
+    atomic(new AtomicFile(f),encryptedBytes);
+    JSONObject meta=new JSONObject().put("updatedAt",updatedAt).put("txCount",txCount).put("sizeBytes",encryptedBytes.length);
+    atomic(new AtomicFile(googleBackupMetaFile(c)),meta.toString().getBytes(StandardCharsets.UTF_8));
+    try{new android.app.backup.BackupManager(c.getApplicationContext()).dataChanged();}catch(Exception ignored){}
+  }
+  public static synchronized byte[] readGoogleBackupBytes(Context c)throws Exception{
+    File f=googleBackupFile(c);
+    if(!f.exists()||f.length()<50L)throw new IllegalStateException("No Google Account backup found on this device yet.");
+    if(f.length()>65_000_000L)throw new IOException("Backup too large.");
+    return new AtomicFile(f).readFully();
+  }
+  public static synchronized void clearGoogleBackupFiles(Context c){
+    try{googleBackupFile(c).delete();}catch(Exception ignored){}
+    try{googleBackupMetaFile(c).delete();}catch(Exception ignored){}
+    try{new android.app.backup.BackupManager(c.getApplicationContext()).dataChanged();}catch(Exception ignored){}
   }
   public static synchronized InspectedBackup inspectBackup(Context c,byte[] raw,char[] password)throws Exception{
     BackupArchive.Contents contents=BackupArchive.unpack(Crypto.restore(raw,password));
@@ -182,12 +244,38 @@ public final class Vault {
       JSONObject top=list.getJSONObject(0);
       if(now-top.optLong("created",0L)<12L*3600000L&&top.optLong("revision",-1L)==rev)return top;
     }
+    JSONObject snapState=new JSONObject(s.toString());
     java.util.Map<String,byte[]> files=new java.util.LinkedHashMap<>();
-    java.util.Set<String> used=new java.util.HashSet<>();
-    JSONArray tx=s.getJSONArray("transactions"),meta=s.getJSONArray("receipts");
-    for(int i=0;i<tx.length();i++){String rid=tx.getJSONObject(i).optString("receiptId");if(!rid.isEmpty())used.add(rid);}
-    for(int i=0;i<meta.length();i++){String rid=meta.getJSONObject(i).getString("id");if(used.contains(rid))files.put(rid,receipt(c,rid));}
-    byte[] packed=BackupArchive.pack(s,files);
+    java.util.List<String> orderedIds=new java.util.ArrayList<>();
+    java.util.Set<String> seenIds=new java.util.HashSet<>();
+    JSONArray tx=snapState.getJSONArray("transactions"),meta=snapState.getJSONArray("receipts"),keepMeta=new JSONArray();
+    for(int i=tx.length()-1;i>=0;i--){String rid=tx.getJSONObject(i).optString("receiptId");if(!rid.isEmpty()&&seenIds.add(rid))orderedIds.add(rid);}
+    java.util.Map<String,JSONObject> metaMap=new java.util.LinkedHashMap<>();
+    for(int i=0;i<meta.length();i++){JSONObject mr=meta.getJSONObject(i);metaMap.put(mr.getString("id"),mr);}
+    byte[] baseProbe=BackupArchive.pack(new JSONObject(snapState.toString()).put("receipts",new JSONArray()),files);
+    long budget=Math.max(0L,(long)BackupArchive.MAX-baseProbe.length-4096L);
+    java.util.Set<String> includedIds=new java.util.HashSet<>();
+    for(String rid:orderedIds){
+      JSONObject mr=metaMap.get(rid);
+      try{
+        byte[] img=receipt(c,rid);
+        if(budget>=img.length){
+          files.put(rid,img);
+          if(mr!=null)keepMeta.put(mr);
+          includedIds.add(rid);
+          budget-=img.length;
+        }
+      }catch(Exception ignored){}
+    }
+    if(includedIds.size()<orderedIds.size()){
+      for(int i=0;i<tx.length();i++){
+        JSONObject trRow=tx.getJSONObject(i);
+        String rid=trRow.optString("receiptId");
+        if(!rid.isEmpty()&&!includedIds.contains(rid))trRow.remove("receiptId");
+      }
+    }
+    snapState.put("receipts",keepMeta);
+    byte[] packed=BackupArchive.pack(snapState,files);
     String snapId=now+"_"+list.length();
     writeSecret(c,snapPath(snapId),packed);
     JSONObject stats=Finance.diffStates(null,s).getJSONObject("candidate");
@@ -228,6 +316,28 @@ public final class Vault {
   public static synchronized void writeSecret(Context c,String name,byte[] bytes)throws Exception{File f=new File(c.getNoBackupFilesDir(),name);f.getParentFile().mkdirs();atomic(new AtomicFile(f),Crypto.seal(bytes,key(),name.getBytes(StandardCharsets.UTF_8)));}
   public static synchronized byte[] readSecret(Context c,String name)throws Exception{return Crypto.open(new AtomicFile(new File(c.getNoBackupFilesDir(),name)).readFully(),key(),name.getBytes(StandardCharsets.UTF_8));}
   public static synchronized String saveReceipt(Context c,byte[] bytes)throws Exception{if(bytes.length>4_000_000)throw new IllegalArgumentException("Receipt too large.");String id=hex(MessageDigest.getInstance("SHA-256").digest(bytes));writeSecret(c,"receipts/"+id,bytes);JSONObject s=read(c);JSONArray receipts=s.getJSONArray("receipts");boolean exists=false;for(int i=0;i<receipts.length();i++)if(receipts.getJSONObject(i).getString("id").equals(id))exists=true;if(!exists){receipts.put(new JSONObject().put("id",id).put("mime","image/jpeg").put("size",bytes.length));write(c,s);}return id;}
+  public static synchronized int pruneOrphanReceipts(Context c)throws Exception{
+    File dir=new File(c.getNoBackupFilesDir(),"receipts");
+    File[] list=dir.listFiles();
+    if(list==null||list.length==0)return 0;
+    JSONObject s=read(c);
+    java.util.Set<String> live=new java.util.HashSet<>();
+    for(String arrKey:new String[]{"transactions","drafts"}){
+      JSONArray arr=s.optJSONArray(arrKey);
+      if(arr!=null)for(int i=0;i<arr.length();i++){String rid=arr.getJSONObject(i).optString("receiptId","");if(!rid.isEmpty())live.add(rid);}
+    }
+    JSONArray meta=s.optJSONArray("receipts");
+    if(meta!=null)for(int i=0;i<meta.length();i++){String rid=meta.getJSONObject(i).optString("id","");if(!rid.isEmpty())live.add(rid);}
+    long cutoff=System.currentTimeMillis()-7L*86400000L;
+    int removed=0;
+    for(File f:list){
+      String name=f.getName();
+      if(f.isFile()&&name.matches("[a-f0-9]{64}")&&!live.contains(name)&&f.lastModified()<cutoff){
+        if(f.delete())removed++;
+      }
+    }
+    return removed;
+  }
   public static synchronized byte[] receipt(Context c,String id)throws Exception{if(!id.matches("[a-f0-9]{64}"))throw new IllegalArgumentException("Invalid receipt.");return readSecret(c,"receipts/"+id);}
   public static synchronized void markPrompt(Context c,String id)throws Exception{JSONObject s=read(c);Ledger.find(s.getJSONArray("drafts"),id).put("prompted",true);write(c,s);}
   static boolean hasAlertInState(JSONObject s,String id)throws Exception{JSONArray a=s.getJSONArray("alerts");for(int i=0;i<a.length();i++)if(a.getJSONObject(i).getString("id").equals(id))return true;return false;}

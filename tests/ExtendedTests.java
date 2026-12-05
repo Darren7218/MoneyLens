@@ -49,7 +49,7 @@ public final class ExtendedTests {
   test("DuitNow QR, FPX, JomPAY and GXBank notifications parse merchant and category",()->{JSONObject dn=PaymentParser.parse("DuitNow QR payment of RM 14.50 to GERAI NASI LEMAK ANTARABANGSA was successful.","com.maybank2u.life");yes(dn!=null);eq(dn.getLong("amount"),1450);yes(dn.getString("kind").equals("expense"));yes(dn.getString("merchant").equals("GERAI NASI LEMAK ANTARABANGSA"));yes(dn.getString("category").equals("Food & drinks"));JSONObject jom=PaymentParser.parse("JomPAY payment of RM 185.20 to TENAGA NASIONAL (Biller Code: 5454) is successful.","com.cimb.octomy");yes(jom!=null);eq(jom.getLong("amount"),18520);yes(jom.getString("merchant").equals("TENAGA NASIONAL"));yes(jom.getString("category").equals("Bills & utilities"));yes(jom.getString("subcategory").equals("Electricity (TNB)"));JSONObject fpx=PaymentParser.parse("FPX payment of MYR 89.00. Seller: POPULAR BOOK CO. Never share your OTP.","com.rhbgroup.rhbmobilebanking");yes(fpx!=null);eq(fpx.getLong("amount"),8900);yes(fpx.getString("merchant").equals("POPULAR BOOK CO"));yes(fpx.getString("category").equals("Education"));});
   test("Auto-captured payment auto-matches scheduled PTPTN or BNPL bill and advances due date",()->{JSONObject s=Ledger.initial();Ledger.apply(s,"account",new JSONObject().put("name","Maybank").put("type","bank").put("opening","2000"));String mbbId=s.getJSONArray("accounts").getJSONObject(1).getString("id");String dueToday=LocalDate.now().toString();Ledger.apply(s,"bill",new JSONObject().put("id","ptptn-bill").put("name","PTPTN Study Loan Repayment").put("amount","150.00").put("account",mbbId).put("date",dueToday).put("category","Loans, BNPL & Credit").put("subcategory","PTPTN Study Loan").put("frequency","monthly").put("reminderType","ptptn"));JSONObject cap=Extras.captureState(s,"com.maybank2u.life","Maybank MAE","k-ptptn","You have paid RM 150.00 to PTPTN BAYARAN BALIK PINJAMAN.",50000L);yes(cap!=null&&cap.optBoolean("autoRecorded"));yes(cap.optString("matchedBillId").equals("ptptn-bill"));JSONObject txRow=Ledger.find(s.getJSONArray("transactions"),cap.getString("transactionId"));yes(txRow.getString("account").equals(mbbId));yes(txRow.getString("billId").equals("ptptn-bill"));JSONObject updatedBill=Ledger.find(s.getJSONArray("bills"),"ptptn-bill");yes(!updatedBill.getString("date").equals(dueToday));});
   test("1-tap payBillAuto and LHDN monthly paycheck + claimable audit list",()->{JSONObject s=Ledger.initial();String due=LocalDate.now().toString();Ledger.apply(s,"bill",new JSONObject().put("id","b-spay").put("name","SPayLater").put("amount","75.00").put("account","cash").put("date",due).put("category","Loans, BNPL & Credit").put("subcategory","BNPL (SPayLater / GrabPayLater / Atome)").put("frequency","everyXDays").put("intervalDays",30));Ledger.apply(s,"payBillAuto",new JSONObject().put("id","b-spay"));JSONObject b=Ledger.find(s.getJSONArray("bills"),"b-spay");yes(b.getString("date").equals(LocalDate.now().plusDays(30).toString()));int yr=LocalDate.now().getYear();Ledger.apply(s,"transaction",tx("expense","199.00").put("date",yr+"-05-10").put("category","Health & medical").put("subcategory","Gym, Sports & Fitness").put("merchant","DECATHLON MY"));Ledger.apply(s,"taxProfile",new JSONObject().put("monthlyBaseSalary","5000").put("epfRate","11").put("monthlyPcb","100"));JSONObject est=Finance.calculateTax(s,null,yr);eq(est.getJSONObject("monthlyPaycheck").getLong("grossMonthly"),5000_00L);eq(est.getJSONObject("monthlyPaycheck").getLong("epfMonthly"),550_00L);yes(est.getJSONObject("monthlyPaycheck").getLong("netTakeHomeMonthly")>4000_00L);yes(est.getJSONArray("claimableItems").length()>=1);});
-  test("Cross-source twin alerts are merged once; Not a duplicate records it",()->{JSONObject s=Ledger.initial();JSONObject a=Extras.captureState(s,"my.com.tngdigital.ewallet","TNG eWallet","k-a","You have paid RM23.40 at MYNEWS KLCC",1_000_000L);yes(a!=null&&a.optBoolean("autoRecorded"));JSONObject b=Extras.captureState(s,"com.maybank2u.life","Maybank MAE","k-b","Card transaction RM23.40 at TNG DIGITAL approved",1_090_000L);yes(b!=null);yes(b.optString("duplicateOf").equals(a.getString("transactionId")));yes(!b.optBoolean("autoRecorded"));eq(spending(s),2340);JSONObject c=Extras.captureState(s,"com.cimb.octomy","CIMB","k-c","You have paid RM23.40 at MYNEWS KLCC",1_500_000L);yes(c!=null&&c.optBoolean("autoRecorded"));eq(spending(s),4680);Ledger.apply(s,"unmergeDuplicate",new JSONObject().put("id",b.getString("id")));eq(spending(s),7020);Ledger.validate(s);});
+  test("Cross-source twin alerts are merged once; Not a duplicate records it",()->{JSONObject s=Ledger.initial();JSONObject a=Extras.captureState(s,"my.com.tngdigital.ewallet","TNG eWallet","k-a","You have paid RM23.40 at MYNEWS KLCC",1_000_000L);yes(a!=null&&a.optBoolean("autoRecorded"));JSONObject b=Extras.captureState(s,"com.maybank2u.life","Maybank MAE","k-b","Card transaction RM23.40 at TNG DIGITAL approved",1_090_000L);yes(b!=null);yes(b.optString("duplicateOf").equals(a.getString("transactionId")));yes(!b.optBoolean("autoRecorded"));eq(spending(s),2340);JSONObject c=Extras.captureState(s,"com.cimb.octomy","CIMB","k-c","You have paid RM23.40 at MYNEWS KLCC",1_500_000L);yes(c!=null&&c.optBoolean("autoRecorded"));eq(spending(s),4680);JSONObject d=Extras.captureState(s,"com.rhbgroup.rhbmobilebanking","RHB","k-d","Card transaction RM23.40 at MYNEWS KLCC approved",1_520_000L);yes(d!=null&&d.optString("duplicateOf").equals(c.getString("transactionId")));Ledger.apply(s,"unmergeDuplicate",new JSONObject().put("id",b.getString("id")));eq(spending(s),4680);yes("reload".equals(Ledger.find(s.getJSONArray("transactions"),b.getString("transactionId")).getString("kind")));Ledger.apply(s,"unmergeDuplicate",new JSONObject().put("id",d.getString("id")));eq(spending(s),7020);Ledger.validate(s);});
   test("Bill auto-match requires matching amount unless variable; unlinkBill restores due date",()->{JSONObject s=Ledger.initial();String due=LocalDate.now().toString();Ledger.apply(s,"bill",new JSONObject().put("id","tnb").put("name","TNB").put("amount","120.00").put("account","cash").put("date",due).put("category","Bills & utilities").put("subcategory","Electricity (TNB)").put("frequency","monthly"));JSONObject miss=Extras.captureState(s,"com.maybank2u.life","Maybank","k1","JomPAY payment of RM 15.00 to TENAGA NASIONAL is successful.",10_000L);yes(!miss.has("matchedBillId"));JSONObject hit=Extras.captureState(s,"com.maybank2u.life","Maybank","k2","JomPAY payment of RM 120.00 to TENAGA NASIONAL is successful.",900_000L);yes(hit.optString("matchedBillId").equals("tnb"));JSONObject bill=Ledger.find(s.getJSONArray("bills"),"tnb");yes(!bill.getString("date").equals(due));Ledger.apply(s,"unlinkBill",new JSONObject().put("id",hit.getString("transactionId")));yes(bill.getString("date").equals(due));yes(!Ledger.find(s.getJSONArray("transactions"),hit.getString("transactionId")).has("billId"));eq(spending(s),13500);});
   test("TNG reload from bank is a transfer, not spending, and both alerts fold into one record",()->{JSONObject s=Ledger.initial();Ledger.apply(s,"account",new JSONObject().put("name","Maybank").put("type","bank").put("opening","500"));Ledger.apply(s,"account",new JSONObject().put("name","TNG eWallet").put("type","wallet").put("opening","10"));String mbb=s.getJSONArray("accounts").getJSONObject(1).getString("id"),tng=s.getJSONArray("accounts").getJSONObject(2).getString("id");JSONObject w=Extras.captureState(s,"my.com.tngdigital.ewallet","TNG eWallet","r1","Reload of RM50.00 is successful.",2_000_000L);yes(w!=null&&!w.optBoolean("autoRecorded"));yes(w.getString("state").equals("review"));JSONObject b=Extras.captureState(s,"com.maybank2u.life","Maybank MAE","r2","You have transferred RM50.00 to TNG eWallet.",2_060_000L);yes(b!=null&&b.optBoolean("autoRecorded"));JSONObject t=Ledger.find(s.getJSONArray("transactions"),b.getString("transactionId"));yes(t.getString("kind").equals("transfer"));yes(t.getString("account").equals(mbb));yes(t.getString("to").equals(tng));eq(spending(s),0);eq(Finance.balance(s,tng,"9999-12-31"),6000);yes(Ledger.find(s.getJSONArray("drafts"),w.getString("id")).getString("state").equals("linked"));});
   test("Debt planner compares Avalanche vs Snowball for BNPL, flat PTPTN Ujrah and card, and syncs reminder",()->{JSONObject s=Ledger.initial();Ledger.apply(s,"debt",new JSONObject().put("id","bnpl").put("name","SPayLater").put("type","bnpl").put("balance","600.00").put("minPayment","100.00").put("apr","0").put("rateType","reducing").put("dueDay",10));Ledger.apply(s,"debt",new JSONObject().put("id","card").put("name","Credit Card").put("type","credit").put("balance","2000.00").put("minPayment","100.00").put("apr","18").put("rateType","reducing").put("dueDay",15));Ledger.apply(s,"debt",new JSONObject().put("id","ptptn").put("name","PTPTN Ujrah").put("type","ptptn").put("balance","1200.00").put("principal","1200.00").put("minPayment","100.00").put("apr","1.00").put("rateType","flat").put("dueDay",25));Ledger.apply(s,"debtExtra",new JSONObject().put("extraMonthly","300.00"));JSONObject dp=Finance.debtPlan(s,LocalDate.of(2026,1,1));eq(dp.getLong("totalBalance"),3800_00L);eq(dp.getLong("monthlyBudget"),600_00L);JSONObject av=dp.getJSONObject("avalanche"),sb=dp.getJSONObject("snowball");yes(av.getLong("totalInterest")<sb.getLong("totalInterest"));yes(dp.getLong("interestSavedByAvalanche")>0);yes(av.getJSONArray("order").getJSONObject(0).getString("id").equals("card"));yes(sb.getJSONArray("order").getJSONObject(0).getString("id").equals("bnpl"));Ledger.apply(s,"syncDebtReminder",new JSONObject().put("id","ptptn"));JSONObject pt=Ledger.find(s.getJSONArray("debts"),"ptptn");yes(pt.has("billId"));JSONObject bill=Ledger.find(s.getJSONArray("bills"),pt.getString("billId"));yes(bill.getString("reminderType").equals("ptptn"));Ledger.apply(s,"deletePlan",new JSONObject().put("table","debts").put("id","bnpl"));eq(s.getJSONArray("debts").length(),2);});
@@ -744,7 +744,8 @@ public final class ExtendedTests {
    yes("compact".equals(WidgetModel.selectSizeTier(260,56)));
    yes("medium".equals(WidgetModel.selectSizeTier(170,120)));
    yes("wide".equals(WidgetModel.selectSizeTier(260,110)));
-   yes("wide".equals(WidgetModel.selectSizeTier(260,210)));
+   yes("wide".equals(WidgetModel.selectSizeTier(260,150)));
+   yes("large".equals(WidgetModel.selectSizeTier(260,180)));
    yes("large".equals(WidgetModel.selectSizeTier(260,240)));
 
    JSONObject s=Ledger.initial();
@@ -1824,6 +1825,438 @@ public final class ExtendedTests {
    yes("Food & drinks".equals(Extras.parseQuickEntry(qeState,"Warung Pak Mat refund 15 cash",LocalDate.of(2026,11,28)).getString("category")));
    JSONArray csvPrev=CsvImport.preview("Date,Description,Amount\n2026-11-28,Warung Pak Mat,18.00",new JSONObject().put("account",accId).put("date",0).put("merchant",1).put("amount",2).put("dateFormat","iso"),qeState);
    yes("Food & drinks".equals(csvPrev.getJSONObject(0).getString("category")));
+  });
+
+  test("Track 6 Debit/Credit -> TNG reload bank notifications never deduct as expense & fold bidirectionally",()->{
+   // 1. Setup with Maybank Debit (bank), Maybank Credit Card (card), and TNG eWallet (wallet)
+   JSONObject s=Ledger.initial();
+   Ledger.apply(s,"account",new JSONObject().put("name","Maybank Debit").put("type","bank").put("opening","1000.00"));
+   Ledger.apply(s,"account",new JSONObject().put("name","Maybank Credit Card").put("type","card").put("opening","0.00"));
+   Ledger.apply(s,"account",new JSONObject().put("name","TNG eWallet").put("type","wallet").put("opening","20.00"));
+   String mbbDeb=s.getJSONArray("accounts").getJSONObject(1).getString("id");
+   String mbbCc=s.getJSONArray("accounts").getJSONObject(2).getString("id");
+   String tng=s.getJSONArray("accounts").getJSONObject(3).getString("id");
+
+   JSONObject debCap=Extras.captureState(s,"com.maybank2u.life","Maybank MAE","rl-d","RM 100.00 debited from your Debit Card at TOUCH N GO EWALLET",1_000_000L);
+   yes(debCap!=null&&debCap.optBoolean("autoRecorded"));
+   JSONObject debTx=Ledger.find(s.getJSONArray("transactions"),debCap.getString("transactionId"));
+   yes("reload".equals(debTx.getString("kind")));
+   yes(debTx.getString("account").equals(mbbDeb));
+   yes(debTx.getString("to").equals(tng));
+   eq(balance(s,mbbDeb),900_00L);
+   eq(balance(s,tng),120_00L);
+   eq(spending(s),0L);
+
+   JSONObject ccCap=Extras.captureState(s,"com.maybank2u.life","Maybank MAE","rl-c","Card transaction RM 100.00 at TNG DIGITAL approved. Credit card ending 1234.",2_000_000L);
+   yes(ccCap!=null&&ccCap.optBoolean("autoRecorded"));
+   JSONObject ccTx=Ledger.find(s.getJSONArray("transactions"),ccCap.getString("transactionId"));
+   yes("reload".equals(ccTx.getString("kind")));
+   yes(ccTx.getString("account").equals(mbbCc));
+   yes(ccTx.getString("to").equals(tng));
+   eq(balance(s,mbbCc),-100_00L);
+   eq(balance(s,tng),220_00L);
+   eq(spending(s),0L);
+
+   // 2. Without a TNG eWallet account (Cash + Bank only): RM 100 bank alert must NOT deduct 100 or count as expense!
+   JSONObject noTng=Ledger.initial();
+   Ledger.apply(noTng,"account",new JSONObject().put("name","Maybank").put("type","bank").put("opening","1000.00"));
+   String mbb=noTng.getJSONArray("accounts").getJSONObject(1).getString("id");
+   JSONObject fpxCap=Extras.captureState(noTng,"com.maybank2u.life","Maybank MAE","rl-fpx","FPX payment of RM 100.00 to TNG Digital successful",3_000_000L);
+   yes(fpxCap!=null&&fpxCap.optBoolean("autoRecorded"));
+   JSONObject fpxTx=Ledger.find(noTng.getJSONArray("transactions"),fpxCap.getString("transactionId"));
+   yes("reload".equals(fpxTx.getString("kind")));
+   yes(fpxTx.getString("account").equals(mbb));
+   yes(fpxTx.getString("to").equals(mbb));
+   eq(balance(noTng,mbb),1000_00L);
+   eq(spending(noTng),0L);
+
+   // 3. Bidirectional Bank <-> TNG reload folding
+   JSONObject fold1=Ledger.initial();
+   Ledger.apply(fold1,"account",new JSONObject().put("name","Maybank").put("type","bank").put("opening","500.00"));
+   Ledger.apply(fold1,"account",new JSONObject().put("name","TNG eWallet").put("type","wallet").put("opening","10.00"));
+   String f1Mbb=fold1.getJSONArray("accounts").getJSONObject(1).getString("id");
+   String f1Tng=fold1.getJSONArray("accounts").getJSONObject(2).getString("id");
+   JSONObject wFirst=Extras.captureState(fold1,"my.com.tngdigital.ewallet","TNG eWallet","f1-w","Reload of RM 100.00 is successful.",4_000_000L);
+   JSONObject bSecond=Extras.captureState(fold1,"com.maybank2u.life","Maybank MAE","f1-b","Card transaction RM 100.00 at TNG DIGITAL approved",4_040_000L);
+   yes(bSecond!=null&&bSecond.optBoolean("autoRecorded"));
+   yes("linked".equals(Ledger.find(fold1.getJSONArray("drafts"),wFirst.getString("id")).getString("state")));
+   eq(fold1.getJSONArray("transactions").length(),3);
+   eq(balance(fold1,f1Mbb),400_00L);
+   eq(balance(fold1,f1Tng),110_00L);
+   eq(spending(fold1),0L);
+
+   JSONObject fold2=Ledger.initial();
+   Ledger.apply(fold2,"account",new JSONObject().put("name","Maybank").put("type","bank").put("opening","500.00"));
+   Ledger.apply(fold2,"account",new JSONObject().put("name","TNG eWallet").put("type","wallet").put("opening","10.00"));
+   String f2Mbb=fold2.getJSONArray("accounts").getJSONObject(1).getString("id");
+   String f2Tng=fold2.getJSONArray("accounts").getJSONObject(2).getString("id");
+   JSONObject bFirst=Extras.captureState(fold2,"com.maybank2u.life","Maybank MAE","f2-b","Card transaction RM 100.00 at TNG DIGITAL approved",5_000_000L);
+   JSONObject wSecond=Extras.captureState(fold2,"my.com.tngdigital.ewallet","TNG eWallet","f2-w","Reload of RM 100.00 is successful.",5_040_000L);
+   yes(bFirst!=null&&bFirst.optBoolean("autoRecorded"));
+   yes("linked".equals(Ledger.find(fold2.getJSONArray("drafts"),wSecond.getString("id")).getString("state")));
+   yes(wSecond.optString("duplicateOf").equals(bFirst.getString("transactionId")));
+   eq(balance(fold2,f2Mbb),400_00L);
+   eq(balance(fold2,f2Tng),110_00L);
+   eq(spending(fold2),0L);
+
+   // 4. Negative guards: toll, third-party gateway merchant, BNPL, and telco prepaid stay expense
+   yes("expense".equals(PaymentParser.parse("PayDirect: RM 2.50 deducted at DUKE TOLL PLAZA","my.com.tngdigital.ewallet").getString("kind")));
+   yes("expense".equals(PaymentParser.parse("Card transaction RM 16.90 at TNGD*ZUS COFFEE approved","com.maybank2u.life").getString("kind")));
+   yes("expense".equals(PaymentParser.parse("SPayLater payment of RM 49.90 completed","com.shopee.my").getString("kind")));
+   yes("expense".equals(PaymentParser.parse("Hotlink Prepaid Reload RM 30.00 paid via MAE","com.maybank2u.life").getString("kind")));
+
+   // 5. Display uiScale settings persistence and validation
+   Ledger.apply(s,"settings",new JSONObject().put("uiScale",120));
+   eq(s.getJSONObject("settings").getInt("uiScale"),120);
+   rejects(()->Ledger.apply(s,"settings",new JSONObject().put("uiScale",50)));
+   rejects(()->Ledger.apply(s,"settings",new JSONObject().put("uiScale",200)));
+   Ledger.validate(s);Ledger.validate(noTng);Ledger.validate(fold1);Ledger.validate(fold2);
+  });
+
+  test("Google Account Backup & Cross-Device 2-Way Merge (Crypto key reuse + Finance.mergeStates)",()->{
+   // 1. Crypto extractSalt + restoreWithKey round-trip & mismatch rejection
+   char[] pass="MyStrongSyncPass2026!".toCharArray();
+   byte[] plain="MoneyLens-Sync-Payload-0123456789ABCDEF".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+   byte[] enc=Crypto.backup(plain,pass);
+   byte[] salt=Crypto.extractSalt(enc);
+   byte[] key=Crypto.derive(pass,salt).getEncoded();
+   byte[] dec=Crypto.restoreWithKey(enc,salt,key);
+   yes(Arrays.equals(plain,dec));
+   byte[] badSalt=Arrays.copyOf(salt,salt.length);badSalt[0]^=1;
+   rejects(()->Crypto.restoreWithKey(enc,badSalt,key));
+
+   // 2. Finance.mergeStates merges Phone A + Phone B cleanly, voids winning tombstones, deduplicates keys & budgets
+   JSONObject phoneA=Ledger.initial();
+   phoneA.getJSONObject("settings").put("appLock",true).put("theme","dark").put("uiScale",110);
+   Ledger.apply(phoneA,"account",new JSONObject().put("name","Maybank").put("type","bank").put("opening","1000.00"));
+   String aMbb=phoneA.getJSONArray("accounts").getJSONObject(1).getString("id");
+   Ledger.apply(phoneA,"transaction",new JSONObject().put("key","k-shared-a1").put("kind","expense").put("amount","10.00").put("account",aMbb).put("category","Food & drinks").put("merchant","Nasi Lemak").put("date","2026-11-20"));
+   Ledger.apply(phoneA,"transaction",new JSONObject().put("key","k-void-target").put("kind","expense").put("amount","25.00").put("account",aMbb).put("category","Transport").put("merchant","Grab").put("date","2026-11-21"));
+   String voidTxId=phoneA.getJSONArray("transactions").getJSONObject(2).getString("id");
+   Ledger.apply(phoneA,"budget",new JSONObject().put("category","Food & drinks").put("amount","500.00"));
+
+   JSONObject phoneB=new JSONObject(phoneA.toString());
+   phoneB.getJSONObject("settings").put("appLock",false).put("theme","light").put("uiScale",90);
+   Ledger.apply(phoneB,"account",new JSONObject().put("name","TNG eWallet").put("type","wallet").put("opening","200.00"));
+   String bTng=phoneB.getJSONArray("accounts").getJSONObject(2).getString("id");
+   Ledger.apply(phoneB,"transaction",new JSONObject().put("key","k-phoneb-1").put("kind","expense").put("amount","15.00").put("account",bTng).put("category","Food & drinks").put("merchant","Zus Coffee").put("date","2026-11-22"));
+   Ledger.apply(phoneB,"void",new JSONObject().put("id",voidTxId));
+   // Re-add duplicate idempotency key on B -> must NOT create a second row in merged state
+   phoneB.getJSONArray("transactions").put(new JSONObject(phoneA.getJSONArray("transactions").getJSONObject(1).toString()).put("id",Ledger.id()));
+   JSONObject bBud=phoneB.getJSONArray("budgets").getJSONObject(0);
+   Ledger.apply(phoneB,"budget",new JSONObject().put("id",bBud.getString("id")).put("category","Food & drinks").put("amount","600.00"));
+   Ledger.apply(phoneB,"goal",new JSONObject().put("name","Trip").put("target","1000.00").put("saved","300.00"));
+
+   JSONObject merged=Finance.mergeStates(phoneA,phoneB);
+   Ledger.validate(merged);
+   eq(merged.getJSONArray("accounts").length(),3);
+   eq(merged.getJSONArray("budgets").length(),1);
+   eq(merged.getJSONArray("goals").length(),1);
+   yes(Ledger.find(merged.getJSONArray("transactions"),voidTxId).optBoolean("voided"));
+   int a1Count=0,b1Count=0;
+   JSONArray mtx=merged.getJSONArray("transactions");
+   for(int i=0;i<mtx.length();i++){
+    JSONObject t=mtx.getJSONObject(i);
+    if("k-shared-a1".equals(t.optString("key")))a1Count++;
+    if("k-phoneb-1".equals(t.optString("key")))b1Count++;
+   }
+   eq(a1Count,1);eq(b1Count,1);
+   yes(merged.getJSONObject("settings").getBoolean("appLock"));
+   yes("dark".equals(merged.getJSONObject("settings").getString("theme")));
+   eq(merged.getJSONObject("settings").getInt("uiScale"),110);
+   JSONObject mSum=Finance.mergeSummary(phoneA,merged);
+   yes(mSum.getBoolean("changed")&&mSum.getInt("addedAccounts")==1);
+
+   // 3. Duplicate split repayment conflict across two devices voids excess safely
+   JSONObject spBase=Ledger.initial();
+   Ledger.apply(spBase,"transaction",new JSONObject().put("key","k-sh-1").put("kind","shared").put("amount","50.00").put("ownAmount","25.00").put("person","Ali").put("account","cash").put("category","Food & drinks").put("merchant","Dinner").put("date","2026-11-20"));
+   String shId=spBase.getJSONArray("transactions").getJSONObject(0).getString("id");
+   JSONObject dev1=new JSONObject(spBase.toString()),dev2=new JSONObject(spBase.toString());
+   Ledger.apply(dev1,"transaction",new JSONObject().put("key","k-rep-1").put("kind","reimbursement").put("reimbursementFor",shId).put("amount","25.00").put("account","cash").put("category","Repayment").put("merchant","Repay 1").put("date","2026-11-21"));
+   Ledger.apply(dev2,"transaction",new JSONObject().put("key","k-rep-2").put("kind","reimbursement").put("reimbursementFor",shId).put("amount","25.00").put("account","cash").put("category","Repayment").put("merchant","Repay 2").put("date","2026-11-22"));
+   JSONObject mergedSplit=Finance.mergeStates(dev1,dev2);
+   Ledger.validate(mergedSplit);
+   eq(Finance.balance(mergedSplit,"receivable:"+shId,"9999-12-31"),0L);
+
+   // 4. Google Account & Drive sync timestamps satisfy freshness in vaultHealthCheck and backupNudge
+   JSONObject manyTx=Ledger.initial();
+   for(int i=0;i<22;i++)Ledger.apply(manyTx,"transaction",new JSONObject().put("key","tx-"+i).put("kind","expense").put("amount","5.00").put("account","cash").put("category","Food & drinks").put("merchant","Stall").put("date","2026-11-10"));
+   long now=System.currentTimeMillis();
+   JSONObject cloudMeta=new JSONObject().put("googleBackupUpdatedAt",now-3600_000L).put("driveSyncAt",0L);
+   yes(!Finance.backupNudge(manyTx,cloudMeta,now).getBoolean("shouldShow"));
+   JSONObject hc=Finance.vaultHealthCheck(manyTx,cloudMeta,now);
+   yes(hc.getJSONArray("checks").getJSONObject(1).getBoolean("ok"));
+  });
+
+  test("Tracks 1-5: LWW merge, Account edit/archive/card limit, Bulk txns & Receipt OCR hardening",()->{
+   // 1. Account creation with card limit + updateAccount rename/archive & last-active guard
+   JSONObject s=Ledger.initial();
+   Ledger.apply(s,"account",new JSONObject().put("name","Maybank Visa").put("type","card").put("color","blue").put("opening","500.00").put("creditLimit","10000.00").put("statementDay","15").put("dueDay","5"));
+   JSONObject card=s.getJSONArray("accounts").getJSONObject(1);
+   String cardId=card.getString("id");
+   eq(card.getLong("creditLimit"),10000_00L);
+   eq(card.getInt("statementDay"),15);
+   eq(card.getInt("dueDay"),5);
+   yes(card.optLong("updatedAt",0L)>0L);
+
+   Ledger.apply(s,"updateAccount",new JSONObject().put("id",cardId).put("name","Maybank 2 Visa").put("color","purple").put("creditLimit","12000.00").put("statementDay","20").put("dueDay","10"));
+   yes("Maybank 2 Visa".equals(Ledger.find(s.getJSONArray("accounts"),cardId).getString("name")));
+   eq(Ledger.find(s.getJSONArray("accounts"),cardId).getLong("creditLimit"),12000_00L);
+   Ledger.apply(s,"updateAccount",new JSONObject().put("id",cardId).put("name","Maybank 2 Visa").put("archived",true));
+   yes(Ledger.find(s.getJSONArray("accounts"),cardId).optBoolean("archived"));
+   // Archiving last remaining active account (cash) must fail
+   rejects(()->Ledger.apply(s,"updateAccount",new JSONObject().put("id","cash").put("name","Cash").put("archived",true)));
+   Ledger.apply(s,"updateAccount",new JSONObject().put("id",cardId).put("name","Maybank 2 Visa").put("archived",false));
+
+   // 2. Bulk transactions: recategorize, tag, void
+   Ledger.apply(s,"transaction",new JSONObject().put("key","blk-1").put("kind","expense").put("amount","12.00").put("account",cardId).put("category","Miscellaneous").put("merchant","Kopi Shop").put("date","2026-11-15"));
+   Ledger.apply(s,"transaction",new JSONObject().put("key","blk-2").put("kind","expense").put("amount","18.00").put("account",cardId).put("category","Miscellaneous").put("merchant","Tea House").put("date","2026-11-16"));
+   String t1=s.getJSONArray("transactions").getJSONObject(1).getString("id");
+   String t2=s.getJSONArray("transactions").getJSONObject(2).getString("id");
+   JSONArray pair=new JSONArray().put(t1).put(t2);
+   Ledger.apply(s,"bulkTransactions",new JSONObject().put("op","recategorize").put("ids",pair).put("category","Food & drinks").put("subcategory","Coffee, Tea & Drinks"));
+   JSONObject bt1=Ledger.find(s.getJSONArray("transactions"),t1);
+   yes("Food & drinks".equals(bt1.getString("category")));
+   yes("Coffee, Tea & Drinks".equals(bt1.getString("subcategory")));
+   yes("expense:Food & drinks".equals(bt1.getJSONArray("postings").getJSONObject(1).getString("account")));
+   Ledger.apply(s,"bulkTransactions",new JSONObject().put("op","tag").put("ids",pair).put("tag","work"));
+   Ledger.apply(s,"bulkTransactions",new JSONObject().put("op","tag").put("ids",pair).put("tag","WORK"));
+   eq(Ledger.find(s.getJSONArray("transactions"),t1).getJSONArray("tags").length(),1);
+
+   // 3. LWW mergeStates propagates newer account rename & quickNote category fix
+   JSONObject copy=new JSONObject(s.toString());
+   Thread.sleep(5);
+   Ledger.apply(copy,"updateAccount",new JSONObject().put("id",cardId).put("name","Maybank Premier").put("creditLimit","15000.00"));
+   Ledger.apply(copy,"quickNote",new JSONObject().put("id",t1).put("note","Client coffee").put("category","Business").put("subcategory","Meetings"));
+   JSONObject mergedLww=Finance.mergeStates(s,copy);
+   Ledger.validate(mergedLww);
+   yes("Maybank Premier".equals(Ledger.find(mergedLww.getJSONArray("accounts"),cardId).getString("name")));
+   yes("Client coffee".equals(Ledger.find(mergedLww.getJSONArray("transactions"),t1).getString("note")));
+   yes("Business".equals(Ledger.find(mergedLww.getJSONArray("transactions"),t1).getString("category")));
+
+   Ledger.apply(s,"bulkTransactions",new JSONObject().put("op","void").put("ids",new JSONArray().put(t2)));
+   yes(Ledger.find(s.getJSONArray("transactions"),t2).optBoolean("voided"));
+   Ledger.validate(s);
+
+   // 4. ReceiptParser OCR digit recovery & 100x decimal outlier guard
+   JSONObject ocr1=ReceiptParser.parse("TSUTAYA BOOKS\nDate: 11/05/2Q26\nBOOK ONE RM 40.00\nPEN RM 2I.50\nFinal Total RM 6I.50");
+   eq(ocr1.getLong("amount"),61_50L);
+   yes("2026-05-11".equals(ocr1.getString("date")));
+   JSONObject ocr2=ReceiptParser.parse("KEDAI HARIAN\nMILO 2KG RM 35.00\nRICE 10KG RM 40.00\nGrand Total RM 7500.00");
+   eq(ocr2.getLong("amount"),75_00L);
+  });
+
+  test("Tracks A-D: ZH/BM notifications, CSV bare TNG reload & bulk restore",()->{
+   // 1. ZH notifications: income, transfer, reload, refund & BM fail/bill traps
+   JSONObject zhInc=PaymentParser.parse("您已收到来自 Ali 的转账 RM 50.00","com.maybank2u.life");
+   yes(zhInc!=null&&"income".equals(zhInc.getString("kind"))&&"Ali".equals(zhInc.getString("merchant")));
+   eq(zhInc.getLong("amount"),50_00L);
+
+   JSONObject zhTrf=PaymentParser.parse("转账成功 RM 300.00 至 CIMB","com.maybank2u.life");
+   yes(zhTrf!=null&&"transfer".equals(zhTrf.getString("kind")));
+   eq(zhTrf.getLong("amount"),300_00L);
+
+   JSONObject zhRel=PaymentParser.parse("已为 TNG eWallet 充值 RM 100.00","com.maybank2u.life");
+   yes(zhRel!=null&&"reload".equals(zhRel.getString("kind")));
+   eq(zhRel.getLong("amount"),100_00L);
+
+   JSONObject zhRef=PaymentParser.parse("收到 Shopee 退款 RM 45.00","com.shopee.pay.my");
+   yes(zhRef!=null&&"refund".equals(zhRef.getString("kind"))&&"Shopee".equals(zhRef.getString("merchant")));
+   eq(zhRef.getLong("amount"),45_00L);
+
+   yes(PaymentParser.parse("Transaksi tidak dapat dilengkapkan RM 50.00","com.maybank2u.life")==null);
+   yes(PaymentParser.parse("Sila bayar sebelum 15 Dis RM 200.00","com.maybank2u.life")==null);
+
+   // 2. CSV bare TNG DIGITAL SDN BHD bank statement line -> reload (while TNGD* & Hotlink stay expense)
+   JSONObject cs=Ledger.initial();
+   Ledger.apply(cs,"account",new JSONObject().put("name","Maybank").put("type","bank").put("opening","500.00"));
+   String mb=cs.getJSONArray("accounts").getJSONObject(1).getString("id");
+   String csv="Date,Merchant,Amount\n2026-11-28,TNG DIGITAL SDN BHD,100.00\n2026-11-28,TNGD*ZUS COFFEE,14.90\n2026-11-28,Hotlink Prepaid Reload,30.00\n";
+   JSONArray prev=CsvImport.preview(csv,new JSONObject().put("account",mb).put("date",0).put("merchant",1).put("amount",2).put("dateFormat","iso"),cs);
+   eq(prev.length(),3);
+   yes("reload".equals(prev.getJSONObject(0).getString("kind")));
+   yes("Transfers & top-up".equals(prev.getJSONObject(0).getString("category")));
+   yes("expense".equals(prev.getJSONObject(1).getString("kind")));
+   yes("expense".equals(prev.getJSONObject(2).getString("kind")));
+
+   // 3. Bulk void + bulk restore round-trip
+   Ledger.apply(cs,"transaction",new JSONObject().put("key","br-1").put("kind","expense").put("amount","20.00").put("account",mb).put("category","Food & drinks").put("merchant","Cafe").put("date","2026-11-28"));
+   String tid=cs.getJSONArray("transactions").getJSONObject(1).getString("id");
+   JSONArray ids=new JSONArray().put(tid);
+   Ledger.apply(cs,"bulkTransactions",new JSONObject().put("op","void").put("ids",ids));
+   eq(balance(cs,mb),500_00L);
+   Ledger.apply(cs,"bulkTransactions",new JSONObject().put("op","restore").put("ids",ids));
+   eq(balance(cs,mb),480_00L);
+   Ledger.validate(cs);
+  });
+
+  test("Tracks E-H: Widget reload & card due, archived health check, LWW plan merge & enriched CSV export",()->{
+   // 1. WidgetModel: reload formatted neutrally + card due date surfaced in dueText
+   JSONObject ws=Ledger.initial();
+   Ledger.apply(ws,"account",new JSONObject().put("name","TNG Wallet").put("type","wallet").put("opening","100.00"));
+   String tng=ws.getJSONArray("accounts").getJSONObject(1).getString("id");
+   Ledger.apply(ws,"account",new JSONObject().put("name","Maybank Visa").put("type","card").put("opening","250.00").put("dueDay","15"));
+   Ledger.apply(ws,"account",new JSONObject().put("name","Old Bank").put("type","bank"));
+   String oldId=ws.getJSONArray("accounts").getJSONObject(3).getString("id");
+   JSONObject hcBefore=Finance.vaultHealthCheck(ws,new JSONObject(),System.currentTimeMillis());
+   eq(hcBefore.getJSONObject("summary").getInt("unverifiedAccounts"),2);
+   Ledger.apply(ws,"updateAccount",new JSONObject().put("id",oldId).put("name","Old Bank").put("archived",true));
+   LocalDate dNow=LocalDate.of(2026,12,2);
+   Ledger.apply(ws,"transaction",new JSONObject().put("key","w-rel-1").put("kind","reload").put("amount","100.00").put("account",tng).put("to",tng).put("category","Transfers & top-up").put("merchant","Wallet Reload").put("date",dNow.toString()));
+   JSONObject wm=WidgetModel.build(ws,dNow);
+   yes(wm.getString("dueText").startsWith("Card: Maybank Visa (12-15)"));
+   yes(wm.getJSONArray("recentTx").getString(0).contains(" · RM 100.00 · "));
+   yes(!wm.getJSONArray("recentTx").getString(0).contains("-RM 100.00"));
+
+   // 2. Vault health check ignores archived unverified accounts (2 -> 1 after archiving Old Bank; Cash still unverified)
+   JSONObject hc=Finance.vaultHealthCheck(ws,new JSONObject(),System.currentTimeMillis());
+   eq(hc.getJSONObject("summary").getInt("unverifiedAccounts"),1);
+
+   // 3. LWW merge for bills, goals and debts via updatedAt
+   JSONObject devA=Ledger.initial();
+   String cashId=devA.getJSONArray("accounts").getJSONObject(0).getString("id");
+   Ledger.apply(devA,"bill",new JSONObject().put("id","bill-lww").put("name","Unifi").put("amount","129.00").put("date","2026-12-20").put("account",cashId).put("frequency","monthly"));
+   Ledger.apply(devA,"goal",new JSONObject().put("id","goal-lww").put("name","Laptop").put("target","3000.00").put("saved","500.00"));
+   Ledger.apply(devA,"debt",new JSONObject().put("id","debt-lww").put("name","PTPTN").put("type","ptptn").put("balance","5000.00").put("minPayment","150.00").put("apr","1.0").put("rateType","flat").put("account",cashId));
+   JSONObject devB=new JSONObject(devA.toString());
+   long futureTs=System.currentTimeMillis()+60_000L;
+   devB.getJSONArray("bills").getJSONObject(0).put("amount",149_00L).put("updatedAt",futureTs);
+   devB.getJSONArray("goals").getJSONObject(0).put("saved",900_00L).put("target",3200_00L).put("updatedAt",futureTs);
+   devB.getJSONArray("debts").getJSONObject(0).put("minPayment",200_00L).put("balance",4800_00L).put("updatedAt",futureTs);
+   JSONObject merged=Finance.mergeStates(devA,devB);
+   Ledger.validate(merged);
+   eq(merged.getJSONArray("bills").getJSONObject(0).getLong("amount"),149_00L);
+   eq(merged.getJSONArray("goals").getJSONObject(0).getLong("saved"),900_00L);
+   eq(merged.getJSONArray("goals").getJSONObject(0).getLong("target"),3200_00L);
+   eq(merged.getJSONArray("debts").getJSONObject(0).getLong("minPayment"),200_00L);
+   eq(merged.getJSONArray("debts").getJSONObject(0).getLong("balance"),4800_00L);
+
+   // 4. Enriched 17-column CSV export with formula safety, LHDN relief & subset filter
+   JSONObject cs2=Ledger.initial();
+   String cId=cs2.getJSONArray("accounts").getJSONObject(0).getString("id");
+   Ledger.apply(cs2,"transaction",new JSONObject().put("key","csv-1").put("kind","expense").put("amount","88.50").put("account",cId).put("category","Education").put("subcategory","Books & Stationery").put("merchant","=SUM(A1)").put("date","2026-12-01").put("lhdnTin","C1234567890").put("lhdnInvoiceRef","INV-2026-9").put("source","Receipt OCR").put("tags",new JSONArray().put("LHDN").put("Book")));
+   Ledger.apply(cs2,"transaction",new JSONObject().put("key","csv-2").put("kind","expense").put("amount","12.00").put("account",cId).put("category","Food & drinks").put("merchant","Kopitiam").put("date","2026-12-02"));
+   String csvAll=Extras.exportCsv(cs2,null);
+   yes(csvAll.startsWith("Date,Type,Amount,Currency,Account,Destination,Category,Subcategory,Merchant,Note,Tags,LHDN Relief,LHDN TIN,e-Invoice Ref,Source,Original Currency,Original Amount\r\n"));
+   yes(csvAll.contains("\"'=SUM(A1)\"")&&csvAll.contains("\"LHDN; Book\"")&&csvAll.contains("\"C1234567890\"")&&csvAll.contains("\"INV-2026-9\"")&&csvAll.contains("\"Receipt OCR\""));
+   String firstTxId=cs2.getJSONArray("transactions").getJSONObject(0).getString("id");
+   String csvOne=Extras.exportCsv(cs2,Collections.singleton(firstTxId));
+   yes(csvOne.contains("=SUM(A1)")&&!csvOne.contains("Kopitiam"));
+  });
+
+  test("Tracks I-L: CSV currency/date/long-desc/cross-account reload, Receipt CJK/Ogo/OCR digits & LHDN search",()->{
+   // 1. CSV hardening: currency-prefixed signed amounts, 2-digit year, Malay Ogo date, long description & cross-account wallet reload
+   JSONObject s=Ledger.initial();
+   Ledger.apply(s,"account",new JSONObject().put("name","Maybank").put("type","bank").put("opening","1000.00"));
+   String bankId=s.getJSONArray("accounts").getJSONObject(1).getString("id");
+   Ledger.apply(s,"account",new JSONObject().put("name","TNG eWallet").put("type","wallet").put("opening","50.00"));
+   String tngId=s.getJSONArray("accounts").getJSONObject(2).getString("id");
+   String longDesc="IBG TRANSFER REF 992817234823482384823482348234823499123482348234 VERY LONG MERCHANT NAME THAT EXCEEDS 120 CHARACTERS IN BANK STATEMENT EXPORTS CLEANLY WITHOUT FAILING";
+   String csv="Date,Merchant,Amount,Subcategory,Tags\n"
+     +"03/12/26,'=SUM(B2),-RM 50.00,Coffee & Tea,Work; Receipt\n"
+     +"12 Ogo 2026,"+longDesc+",18.50-,,Personal\n"
+     +"01/12/26,TNG DIGITAL SDN BHD,-RM 100.00,,\n";
+   JSONObject insp=CsvImport.inspect(csv);
+   JSONObject map=new JSONObject(insp.getJSONObject("autoMap").toString()).put("account",bankId).put("dateFormat","dmy");
+   JSONArray prev=CsvImport.preview(csv,map,s);
+   eq(prev.length(),3);
+   JSONObject r0=prev.getJSONObject(0),r1=prev.getJSONObject(1),r2=prev.getJSONObject(2);
+   yes("2026-12-03".equals(r0.getString("date"))&&"expense".equals(r0.getString("kind"))&&"50.00".equals(r0.getString("amount")));
+   yes("=SUM(B2)".equals(r0.getString("merchant"))&&"Coffee & Tea".equals(r0.getString("subcategory"))&&r0.getJSONArray("tags").length()==2);
+   yes("2026-08-12".equals(r1.getString("date"))&&"18.50".equals(r1.getString("amount"))&&r1.getString("merchant").length()<=120&&r1.getString("note").contains("VERY LONG"));
+   yes("reload".equals(r2.getString("kind"))&&tngId.equals(r2.getString("to")));
+
+   // 2. ReceiptParser: CJK date, Malay Ogo month & OCR S->5 / B->8 decimal recovery
+   JSONObject recCjk=ReceiptParser.parse("茶室 Kopitiam\n2026年11月28日\nTotal RM 1S.50");
+   yes("2026-11-28".equals(recCjk.getString("date")));
+   eq(recCjk.getLong("amount"),15_50L);
+   JSONObject recOgo=ReceiptParser.parse("Klinik Keluarga\n12 Ogo 2026\nGrand Total RM 2B.00");
+   yes("2026-08-12".equals(recOgo.getString("date")));
+   eq(recOgo.getLong("amount"),28_00L);
+
+   // 3. Finance.searchTransactions matches supplier TIN and MyInvois reference
+   Ledger.apply(s,"transaction",new JSONObject().put("key","tin-srch-1").put("kind","expense").put("amount","99.00").put("account",bankId).put("category","Education").put("merchant","Bookshop").put("date","2026-12-01").put("lhdnTin","C1234567890").put("lhdnInvoiceRef","MYINV-9988"));
+   JSONObject srchTin=Finance.searchTransactions(s,"C1234567890","all",null,LocalDate.of(2026,12,3));
+   eq(srchTin.getJSONArray("ids").length(),1);
+   JSONObject srchInv=Finance.searchTransactions(s,"MYINV-9988","all",null,LocalDate.of(2026,12,3));
+   eq(srchInv.getJSONArray("ids").length(),1);
+  });
+
+  test("Tracks M-P: Search alias/reload matching, LHDN proof metadata & cycleRecap pacing",()->{
+   // 1. Account alias search & reload kind search
+   JSONObject s=Ledger.initial();
+   Ledger.apply(s,"account",new JSONObject().put("name","TNG eWallet").put("type","wallet").put("opening","100.00"));
+   String tngId=s.getJSONArray("accounts").getJSONObject(1).getString("id");
+   Ledger.apply(s,"account",new JSONObject().put("name","MAE Wallet").put("type","bank").put("opening","500.00"));
+   String maeId=s.getJSONArray("accounts").getJSONObject(2).getString("id");
+   Ledger.apply(s,"transaction",new JSONObject().put("key","m1").put("kind","expense").put("amount","12.00").put("account",tngId).put("category","Food & drinks").put("merchant","Zus Coffee").put("date","2026-12-02"));
+   Ledger.apply(s,"transaction",new JSONObject().put("key","m2").put("kind","expense").put("amount","9.50").put("account",maeId).put("category","Food & drinks").put("merchant","Nasi Lemak").put("date","2026-12-02"));
+   Ledger.apply(s,"transaction",new JSONObject().put("key","m3").put("kind","reload").put("amount","50.00").put("account",maeId).put("to",tngId).put("category","Transfers & top-up").put("merchant","Topup TNG").put("date","2026-12-02"));
+
+   JSONObject qTng=Finance.searchTransactions(s,"coffee via tng","all",null,LocalDate.of(2026,12,3));
+   eq(qTng.getJSONArray("ids").length(),1);
+   JSONObject qMae=Finance.searchTransactions(s,"nasi via mae","all",null,LocalDate.of(2026,12,3));
+   eq(qMae.getJSONArray("ids").length(),1);
+   JSONObject qRel=Finance.searchTransactions(s,"type:reload","all",null,LocalDate.of(2026,12,3));
+   eq(qRel.getJSONArray("ids").length(),1);
+
+   // 2. calculateTax proof metadata, newest-first sort & >50 claimable capacity
+   byte[] dummyJpg=new byte[]{1,2,3,4};
+   String recHash=BackupArchive.hex(MessageDigest.getInstance("SHA-256").digest(dummyJpg));
+   s.getJSONArray("receipts").put(new JSONObject().put("id",recHash).put("mime","image/jpeg").put("size",4));
+   for(int i=1;i<=55;i++){
+    String dt=String.format(Locale.US,"2026-%02d-%02d",1+((i-1)%11),1+((i-1)%27));
+    Ledger.apply(s,"transaction",new JSONObject().put("key","lhdn-cap-"+i).put("kind","expense").put("amount","25.00").put("account",maeId).put("category","Education").put("subcategory","Books & Stationery").put("merchant","Bookstore "+i).put("date",dt));
+   }
+   Ledger.apply(s,"transaction",new JSONObject().put("key","lhdn-top").put("kind","expense").put("amount","80.00").put("account",maeId).put("category","Education").put("subcategory","Books & Stationery").put("merchant","Kinokuniya").put("date","2026-12-03").put("receiptId",recHash).put("lhdnTin","C77889900").put("lhdnInvoiceRef","INV-PROOF-1"));
+   JSONObject tax=Finance.calculateTax(s,null,2026);
+   JSONArray items=tax.getJSONArray("claimableItems");
+   eq(items.length(),56);
+   JSONObject topItem=items.getJSONObject(0);
+   yes("2026-12-03".equals(topItem.getString("date")));
+   yes(recHash.equals(topItem.getString("receiptId")));
+   yes("C77889900".equals(topItem.getString("lhdnTin")));
+   yes("INV-PROOF-1".equals(topItem.getString("lhdnInvoiceRef")));
+   yes(topItem.getBoolean("hasProof"));
+
+   // 3. cycleRecap uses clamped mid-cycle reference date for budget pacing
+   Ledger.apply(s,"budget",new JSONObject().put("category","Food & drinks").put("amount","1000.00"));
+   JSONObject recap=Finance.cycleRecap(s,LocalDate.of(2026,12,15));
+   int pacePct=recap.getJSONArray("budgets").getJSONObject(0).getInt("pacePct");
+   yes(pacePct>=45&&pacePct<=52);
+  });
+
+  test("Tracks Q-T: reload & passive 3DS parser precision, BM debited vs declined, receipt item fusion & item/dup search",()->{
+   // Track Q: EN/BM/Manglish reload -> kind=reload, passive 3DS BM/CJK rescued, BM debited vs declined guarded
+   JSONObject pRelEn=PaymentParser.parse("Auto-reload RM 30.00 to Touch 'n Go eWallet credited successfully.","MAE by Maybank2u");
+   yes(pRelEn!=null&&"reload".equals(pRelEn.getString("kind"))&&pRelEn.optBoolean("reload"));
+   JSONObject pRelBm=PaymentParser.parse("Tambah nilai RM 50.00 ke ShopeePay berjaya.","CIMB OCTO");
+   yes(pRelBm!=null&&"reload".equals(pRelBm.getString("kind")));
+   JSONObject pInc=PaymentParser.parse("Amanda has credited RM50.00 to your account.","MAE by Maybank2u");
+   yes(pInc!=null&&"income".equals(pInc.getString("kind")));
+   JSONObject p3dsBm=PaymentParser.parse("Pembayaran kepada POPULAR Book Co. RM 37.04 berjaya (3DS terverifikasi).","Boost");
+   yes(p3dsBm!=null&&"expense".equals(p3dsBm.getString("kind")));
+   JSONObject p3dsZh=PaymentParser.parse("已支付 GSC Cinemas RM 42.00（通过3DS验证）","Maybank MAE");
+   yes(p3dsZh!=null&&"expense".equals(p3dsZh.getString("kind")));
+   JSONObject pDebBm=PaymentParser.parse("Bayaran RM 85.00 kepada ZUS Coffee telah ditolak dari akaun MAE.","com.maybank2u.life");
+   yes(pDebBm!=null&&"expense".equals(pDebBm.getString("kind")));
+   yes(PaymentParser.parse("Transaksi RM 85.00 di ZUS Coffee ditolak oleh bank.","com.maybank2u.life")==null);
+
+   // Track R: Receipt canonicalizer + clean item fusion classifies generic SME receipts accurately
+   JSONObject smeRec=ReceiptParser.parse("KEDAI SINAR MAJU SDN BHD\n12/11/2026\n1. Panadol Actifast 12s RM 12.90\n2. Vitamin C 1000mg RM 28.00\nTOTAL RM 40.90\nCash RM 50.00\nChange RM 9.10");
+   yes("Health & medical".equals(smeRec.getString("category")));
+   eq(smeRec.getLong("amount"),4090L);
+   yes(smeRec.getJSONArray("items").length()>=2);
+
+   // Track S & T: Receipt item search & "duplicates" filter
+   JSONObject st=Ledger.initial();
+   Ledger.apply(st,"transaction",new JSONObject().put("key","rec-it-1").put("kind","expense").put("amount","40.90").put("account","cash").put("category","Health & medical").put("merchant","KEDAI SINAR MAJU").put("date","2026-12-03").put("items",new JSONArray().put(new JSONObject().put("name","Panadol Actifast").put("amount",1290)).put(new JSONObject().put("name","Vitamin C").put("amount",2800))));
+   Ledger.apply(st,"transaction",new JSONObject().put("key","dup-1").put("kind","expense").put("amount","12.50").put("account","cash").put("category","Food & drinks").put("merchant","Cafe Satu").put("date","2026-12-03"));
+   Ledger.apply(st,"transaction",new JSONObject().put("key","dup-2").put("kind","expense").put("amount","12.50").put("account","cash").put("category","Food & drinks").put("merchant","Cafe Satu").put("date","2026-12-03"));
+   JSONObject itemSearch=Finance.searchTransactions(st,"Panadol","all",null,LocalDate.of(2026,12,4));
+   eq(itemSearch.getJSONArray("ids").length(),1);
+   JSONObject dupSearch=Finance.searchTransactions(st,"","duplicates",null,LocalDate.of(2026,12,4));
+   eq(dupSearch.getJSONArray("ids").length(),2);
   });
 
   System.out.println("RESULT: "+passed+" extended tests passed");

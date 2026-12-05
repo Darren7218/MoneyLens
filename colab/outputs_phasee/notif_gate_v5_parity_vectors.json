@@ -1,0 +1,2202 @@
+[
+  {
+    "id": "ng5-dev-0",
+    "text": "Dapatkan baucar diskaun RM43.85 apabila anda berbelanja di Restoran Pelita Bangsar!",
+    "source": "com.hongleong.connect",
+    "expected_kind": "reject",
+    "logits": [
+      3.893686,
+      -1.988716,
+      -2.057023,
+      -1.941836,
+      -1.787394,
+      -1.966372
+    ],
+    "probs": [
+      0.99482,
+      0.000982,
+      0.000906,
+      0.001038,
+      0.001245,
+      0.001008
+    ]
+  },
+  {
+    "id": "ng5-dev-1",
+    "text": "Pembayaran RM 327.90 kepada ZUS Coffee KLCC KL telah dibatalkan oleh pihak bank.",
+    "source": "com.maybank2u.life",
+    "expected_kind": "reject",
+    "logits": [
+      1.491645,
+      0.961788,
+      -2.128331,
+      -1.092829,
+      -1.720597,
+      -1.744872
+    ],
+    "probs": [
+      0.608595,
+      0.326291,
+      0.008605,
+      0.029096,
+      0.013902,
+      0.013511
+    ]
+  },
+  {
+    "id": "ng5-dev-2",
+    "text": "Pre-authorisation hold of RM 115.68 at Restoran Serai Damansara Subang. Final amount settles on checkout.",
+    "source": "my.com.tngdigital.ewallet",
+    "expected_kind": "reject",
+    "logits": [
+      3.397376,
+      -1.355111,
+      -2.33069,
+      -1.947667,
+      -1.392242,
+      -2.350409
+    ],
+    "probs": [
+      0.98863,
+      0.003688,
+      0.00117,
+      0.001837,
+      0.003531,
+      0.001144
+    ]
+  },
+  {
+    "id": "ng5-dev-3",
+    "text": "Pembayaran berjaya dibayar: RM 199.00 kepada Klinik Keluarga Impian. Baki: RM 7,261.93. Jangan kongsi OTP/TAC.",
+    "source": "my.com.publicbank.mypb",
+    "expected_kind": "expense",
+    "logits": [
+      1.171069,
+      2.470485,
+      -1.699679,
+      -1.221546,
+      -1.997602,
+      -1.506635
+    ],
+    "probs": [
+      0.173213,
+      0.79891,
+      0.005913,
+      0.010378,
+      0.004165,
+      0.007421
+    ]
+  },
+  {
+    "id": "ng5-dev-4",
+    "text": "Wei key in TAC 124866 to approve RM 158.76 bayar at Watsons Malaysia now.",
+    "source": "com.shopee.my",
+    "expected_kind": "reject",
+    "logits": [
+      3.96729,
+      -2.006755,
+      -1.910495,
+      -1.858098,
+      -1.652347,
+      -1.797154
+    ],
+    "probs": [
+      0.994615,
+      0.000882,
+      0.000987,
+      0.00105,
+      0.001338,
+      0.001128
+    ]
+  },
+  {
+    "id": "ng5-dev-5",
+    "text": "Moved RM7.86 from MAE by Maybank2u into MAE Account settled.",
+    "source": "com.maybank2u.life",
+    "expected_kind": "transfer",
+    "logits": [
+      -1.471221,
+      -1.662997,
+      -1.460127,
+      -1.592254,
+      4.384059,
+      -1.69979
+    ],
+    "probs": [
+      0.001015,
+      0.00081,
+      0.001028,
+      0.00088,
+      0.995492,
+      0.000776
+    ]
+  },
+  {
+    "id": "ng5-dev-6",
+    "text": "Credit limit update: Available limit is RM 27.86.",
+    "source": "my.com.tngdigital.ewallet",
+    "expected_kind": "reject",
+    "logits": [
+      3.67939,
+      -1.534655,
+      -2.027752,
+      -2.131631,
+      -1.397212,
+      -2.291527
+    ],
+    "probs": [
+      0.992169,
+      0.002151,
+      0.001204,
+      0.001065,
+      0.002528,
+      0.000883
+    ]
+  },
+  {
+    "id": "ng5-dev-7",
+    "text": "Bill reminder: Your Restoran Pelita Bangsar statement balance RM121.35 is due on 28 Nov.",
+    "source": "my.com.gxbank.mobile",
+    "expected_kind": "reject",
+    "logits": [
+      3.775621,
+      -1.5727,
+      -1.830656,
+      -1.977275,
+      -2.03353,
+      -1.979442
+    ],
+    "probs": [
+      0.993453,
+      0.001839,
+      0.001357,
+      0.001142,
+      0.001069,
+      0.001139
+    ]
+  },
+  {
+    "id": "ng5-dev-8",
+    "text": "{\"message\": \"SMS 3DS 752915 untuk pengesahan pembayaran RM 293.88 kepada 99 Speedmart PJ Subang.\", \"type\": \"3DS\"}",
+    "source": "my.com.tngdigital.ewallet",
+    "expected_kind": "reject",
+    "logits": [
+      2.858774,
+      -0.17318,
+      -2.058835,
+      -1.62315,
+      -1.731607,
+      -2.397272
+    ],
+    "probs": [
+      0.958755,
+      0.027076,
+      0.002945,
+      0.004917,
+      0.004328,
+      0.001978
+    ]
+  },
+  {
+    "id": "ng5-dev-9",
+    "text": "账户余额查询：当前可用余额 RM 395.67。",
+    "source": "com.grabtaxi.passenger",
+    "expected_kind": "reject",
+    "logits": [
+      3.667043,
+      -2.089989,
+      -1.601314,
+      -2.109327,
+      -1.421602,
+      -2.20335
+    ],
+    "probs": [
+      0.992251,
+      0.001135,
+      0.002018,
+      0.00111,
+      0.002493,
+      0.000994
+    ]
+  },
+  {
+    "id": "ng5-dev-10",
+    "text": "您在 Tealive Pavilion 的 MYR 5.00 扣款失败，余额不足。",
+    "source": "com.hongleong.connect",
+    "expected_kind": "reject",
+    "logits": [
+      3.880052,
+      -2.033969,
+      -1.987964,
+      -2.114294,
+      -1.854313,
+      -1.965502
+    ],
+    "probs": [
+      0.994998,
+      0.000947,
+      0.000999,
+      0.000861,
+      0.001169,
+      0.001026
+    ]
+  },
+  {
+    "id": "ng5-dev-11",
+    "text": "Moved RM36.52 from Atome BNPL into CIMB OCTO settled.",
+    "source": "com.atome.my",
+    "expected_kind": "transfer",
+    "logits": [
+      -1.540691,
+      -1.489399,
+      -1.265109,
+      -1.477391,
+      4.199852,
+      -1.881571
+    ],
+    "probs": [
+      0.00116,
+      0.001232,
+      0.001604,
+      0.001249,
+      0.993979,
+      0.000777
+    ]
+  },
+  {
+    "id": "ng5-dev-12",
+    "text": "Settled Uniqlo Fahrenheit88 bil RM24.18 via JomPAY, code 4354.",
+    "source": "com.bigpay.mobile",
+    "expected_kind": "expense",
+    "logits": [
+      -0.740961,
+      4.235069,
+      -1.164329,
+      -1.416994,
+      -1.042858,
+      -1.145561
+    ],
+    "probs": [
+      0.00284,
+      0.990395,
+      0.001726,
+      0.001282,
+      0.001991,
+      0.001765
+    ]
+  },
+  {
+    "id": "ng5-dev-13",
+    "text": "付款成功 RM 52.40 Shopee MY。当前余额 RM 2,372.96。#DEV525",
+    "source": "com.shopee.pay.my",
+    "expected_kind": "expense",
+    "logits": [
+      -0.450491,
+      3.999983,
+      -0.807434,
+      -1.392472,
+      -1.583028,
+      -1.039237
+    ],
+    "probs": [
+      0.005245,
+      0.985568,
+      0.003447,
+      0.001732,
+      0.001384,
+      0.002624
+    ]
+  },
+  {
+    "id": "ng5-dev-14",
+    "text": "Masukkan OTP 412717 untuk sahkan transaksi RM34.80 ke Machines Mid Valley.",
+    "source": "com.cimb2u.octo",
+    "expected_kind": "reject",
+    "logits": [
+      4.031186,
+      -2.306104,
+      -1.569062,
+      -1.65846,
+      -2.040896,
+      -1.772091
+    ],
+    "probs": [
+      0.994959,
+      0.000575,
+      0.001369,
+      0.001232,
+      0.000786,
+      0.001078
+    ]
+  },
+  {
+    "id": "ng5-dev-15",
+    "text": "Pembayaran berjaya dibayar: RM 52.40 kepada Unifi Fibre. Baki: RM 6,775.73. Jangan kongsi OTP/TAC.",
+    "source": "my.com.tngdigital.ewallet",
+    "expected_kind": "expense",
+    "logits": [
+      0.37045,
+      3.517303,
+      -1.547433,
+      -1.532502,
+      -1.376331,
+      -1.537093
+    ],
+    "probs": [
+      0.02382,
+      0.965569,
+      0.002495,
+      0.002539,
+      0.003051,
+      0.002525
+    ]
+  },
+  {
+    "id": "ng5-dev-16",
+    "text": "Refund successful! RM 250.00 has been credited to your ShopeePay wallet from Farmasi Mesra Rakyat due to order cancellation.",
+    "source": "com.shopee.pay.my",
+    "expected_kind": "refund",
+    "logits": [
+      -1.234721,
+      -1.769871,
+      -2.284011,
+      3.275786,
+      -0.408266,
+      -0.969488
+    ],
+    "probs": [
+      0.00482,
+      0.002568,
+      0.001403,
+      0.971881,
+      0.012744,
+      0.006585
+    ]
+  },
+  {
+    "id": "ng5-dev-17",
+    "text": "Refund of RM 935.03 credited back to your Shopee wallet after cancelling your purchase from MR DIY One Utama.",
+    "source": "com.shopee.my",
+    "expected_kind": "refund",
+    "logits": [
+      -0.59883,
+      -2.099947,
+      -1.727774,
+      3.872061,
+      -1.213011,
+      -1.945061
+    ],
+    "probs": [
+      0.005139,
+      0.000879,
+      0.001362,
+      0.989071,
+      0.002495,
+      0.001055
+    ]
+  },
+  {
+    "id": "ng5-dev-18",
+    "text": "Fund transfer of RM 95.89 to CIMB OCTO account completed.",
+    "source": "my.com.publicbank.mypb",
+    "expected_kind": "transfer",
+    "logits": [
+      -1.285627,
+      -1.560475,
+      -1.488224,
+      -1.530167,
+      4.239777,
+      -1.909228
+    ],
+    "probs": [
+      0.001494,
+      0.001081,
+      0.001177,
+      0.001121,
+      0.994409,
+      0.000718
+    ]
+  },
+  {
+    "id": "ng5-dev-19",
+    "text": "RM 30.00 deducted from your AEON Bank debit card for GrabPay reload. Avail bal: RM 2637.34.",
+    "source": "my.com.aeonbank.app",
+    "expected_kind": "reload",
+    "logits": [
+      -0.845028,
+      -0.893006,
+      -0.866409,
+      -1.214039,
+      -1.49838,
+      4.412943
+    ],
+    "probs": [
+      0.002041,
+      0.001929,
+      0.001991,
+      0.001322,
+      0.000946,
+      0.99177
+    ]
+  },
+  {
+    "id": "ng5-dev-20",
+    "text": "Order RM 12.42 at PETRONAS Setia Alam cancelled before capture. Card not charged.",
+    "source": "my.com.setel.mobile",
+    "expected_kind": "reject",
+    "logits": [
+      3.835335,
+      -2.022257,
+      -2.009692,
+      -2.034153,
+      -1.881118,
+      -1.904454
+    ],
+    "probs": [
+      0.99461,
+      0.001011,
+      0.001026,
+      0.000997,
+      0.001194,
+      0.001161
+    ]
+  },
+  {
+    "id": "ng5-dev-21",
+    "text": "已取消订单退款 MYR 68.34（商户：LDP Toll）已退款到账。",
+    "source": "com.hongleong.connect",
+    "expected_kind": "refund",
+    "logits": [
+      -1.06251,
+      -0.750923,
+      -1.682278,
+      3.783041,
+      -1.804747,
+      -1.069129
+    ],
+    "probs": [
+      0.003296,
+      0.004755,
+      0.00159,
+      0.985712,
+      0.001376,
+      0.00327
+    ]
+  },
+  {
+    "id": "ng5-dev-22",
+    "text": "Syok promo! Spend at McDonald's Bukit Bintang to claim MYR 224.37 voucher & cashback!",
+    "source": "com.grabtaxi.passenger",
+    "expected_kind": "reject",
+    "logits": [
+      3.760515,
+      -1.966987,
+      -1.783514,
+      -2.061055,
+      -1.823448,
+      -2.042132
+    ],
+    "probs": [
+      0.993836,
+      0.001177,
+      0.001461,
+      0.001054,
+      0.001394,
+      0.001078
+    ]
+  },
+  {
+    "id": "ng5-dev-23",
+    "text": "Your refund for the cancelled order at PETRONAS Setia Alam has been credited back successfully - RM 173.72.",
+    "source": "com.ambank.ambankmobile",
+    "expected_kind": "refund",
+    "logits": [
+      -1.027175,
+      -1.696071,
+      -1.707408,
+      4.254468,
+      -1.340423,
+      -1.436572
+    ],
+    "probs": [
+      0.001989,
+      0.000905,
+      0.000893,
+      0.993607,
+      0.001376,
+      0.001229
+    ]
+  },
+  {
+    "id": "ng5-dev-24",
+    "text": "Transaksi RM 102.40 di Watsons Malaysia Cheras tidak berjaya kerana baki tidak mencukupi.",
+    "source": "com.grabtaxi.passenger",
+    "expected_kind": "reject",
+    "logits": [
+      3.705659,
+      -1.90159,
+      -2.049632,
+      -2.048851,
+      -1.961623,
+      -2.009662
+    ],
+    "probs": [
+      0.993905,
+      0.001356,
+      0.00114,
+      0.001141,
+      0.001264,
+      0.001195
+    ]
+  },
+  {
+    "id": "ng5-dev-25",
+    "text": "Transaction of RM 167.61 at PETRONAS Setia Alam Puchong failed. No funds were deducted.",
+    "source": "com.shopee.pay.my",
+    "expected_kind": "reject",
+    "logits": [
+      3.629177,
+      -1.730195,
+      -1.98306,
+      -1.737039,
+      -1.991185,
+      -2.064137
+    ],
+    "probs": [
+      0.992484,
+      0.001813,
+      0.001347,
+      0.001799,
+      0.001334,
+      0.001224
+    ]
+  },
+  {
+    "id": "ng5-dev-26",
+    "text": "Done bayar RM78.40 kat Uniqlo Fahrenheit88, balance left MYR 3876.31.",
+    "source": "com.cimb2u.octo",
+    "expected_kind": "expense",
+    "logits": [
+      -1.07168,
+      4.297922,
+      -1.12062,
+      -1.066709,
+      -1.301156,
+      -0.836343
+    ],
+    "probs": [
+      0.001789,
+      0.990998,
+      0.001689,
+      0.001799,
+      0.001366,
+      0.002359
+    ]
+  },
+  {
+    "id": "ng5-dev-27",
+    "text": "已成功从 GrabPay 扣款 RM276.76，支付给 LDP Toll。余额 RM3274.04。",
+    "source": "com.grabtaxi.passenger",
+    "expected_kind": "expense",
+    "logits": [
+      -0.7473,
+      4.279352,
+      -1.061243,
+      -1.208428,
+      -1.387747,
+      -0.952293
+    ],
+    "probs": [
+      0.002677,
+      0.990554,
+      0.00185,
+      0.001556,
+      0.00126,
+      0.002103
+    ]
+  },
+  {
+    "id": "ng5-dev-28",
+    "text": "【MyPB】您的公共银行账户已自动为Touch 'n Go电子钱包充值RM 32.64。",
+    "source": "my.com.publicbank.mypb",
+    "expected_kind": "reload",
+    "logits": [
+      -0.974406,
+      -1.161877,
+      -1.748138,
+      -1.233821,
+      -1.205294,
+      4.545698
+    ],
+    "probs": [
+      0.001504,
+      0.001206,
+      0.000605,
+      0.001108,
+      0.001146,
+      0.994431
+    ]
+  },
+  {
+    "id": "ng5-dev-29",
+    "text": "RM570.18 - Mixue Sunway. Never share your TAC.",
+    "source": "my.com.gxbank.mobile",
+    "expected_kind": "expense",
+    "logits": [
+      -1.407711,
+      4.11344,
+      -1.418602,
+      -0.966514,
+      -0.396999,
+      -1.053008
+    ],
+    "probs": [
+      0.001491,
+      0.98737,
+      0.001472,
+      0.002506,
+      0.004897,
+      0.002263
+    ]
+  },
+  {
+    "id": "ng5-dev-30",
+    "text": "Bayaran balik RM58.56 daripada POPULAR Book Co untuk pesanan dibatalkan berjaya dikreditkan.",
+    "source": "com.cimb2u.octo",
+    "expected_kind": "refund",
+    "logits": [
+      -0.842325,
+      -1.618453,
+      -1.489372,
+      4.057902,
+      -1.776544,
+      -1.307892
+    ],
+    "probs": [
+      0.003108,
+      0.001247,
+      0.001452,
+      0.991359,
+      0.001036,
+      0.001797
+    ]
+  },
+  {
+    "id": "ng5-dev-31",
+    "text": "Anda menerima pindahan RM 352.00 daripada Farah.",
+    "source": "my.com.rhb.mobilebank",
+    "expected_kind": "income",
+    "logits": [
+      -1.829075,
+      -1.744483,
+      3.747076,
+      -1.79486,
+      -0.645922,
+      -1.370232
+    ],
+    "probs": [
+      0.001398,
+      0.001544,
+      0.98758,
+      0.001455,
+      0.005624,
+      0.002399
+    ]
+  },
+  {
+    "id": "ng5-dev-32",
+    "text": "Bro, tap approve in Touch 'n Go eWallet for RM273.42 purchase at DUKE Toll Plaza, code 346896.",
+    "source": "my.com.tngdigital.ewallet",
+    "expected_kind": "reject",
+    "logits": [
+      3.708566,
+      -1.448689,
+      -1.936467,
+      -1.851546,
+      -1.67042,
+      -1.898068
+    ],
+    "probs": [
+      0.991851,
+      0.002298,
+      0.001295,
+      0.001431,
+      0.001771,
+      0.001355
+    ]
+  },
+  {
+    "id": "ng5-dev-33",
+    "text": "Payment of RM 89.90 at Pusat Pakar Medis Puteri completed. Earned 41 points. Avail bal: RM 7,776.91. Do not share your TAC.",
+    "source": "my.com.rhb.mobilebank",
+    "expected_kind": "expense",
+    "logits": [
+      0.035543,
+      2.14864,
+      -1.774074,
+      -0.197044,
+      -1.735964,
+      -0.061709
+    ],
+    "probs": [
+      0.067074,
+      0.805763,
+      0.007979,
+      0.051017,
+      0.008345,
+      0.059822
+    ]
+  },
+  {
+    "id": "ng5-dev-34",
+    "text": "Refund of RM 27.88 from PETRONAS Setia Alam credited to your account.",
+    "source": "my.com.publicbank.mypb",
+    "expected_kind": "refund",
+    "logits": [
+      -1.694219,
+      -1.166569,
+      -1.327899,
+      3.941645,
+      -1.121938,
+      -1.598531
+    ],
+    "probs": [
+      0.001307,
+      0.002431,
+      0.002011,
+      0.990227,
+      0.002562,
+      0.001462
+    ]
+  },
+  {
+    "id": "ng5-dev-35",
+    "text": "Transaksi ZUS Coffee KLCC sebanyak RM 100 disahkan melalui Secure2u.",
+    "source": "com.shopee.my",
+    "expected_kind": "expense",
+    "logits": [
+      -0.792912,
+      4.157819,
+      -1.555881,
+      -1.002816,
+      -1.239242,
+      -1.20819
+    ],
+    "probs": [
+      0.002925,
+      0.990072,
+      0.001192,
+      0.002285,
+      0.00173,
+      0.001795
+    ]
+  },
+  {
+    "id": "ng5-dev-36",
+    "text": "Pesanan dibatalkan - RM 172.78 telah dikembalikan ke akaun BigPay anda dari PETRONAS Setia Alam.",
+    "source": "com.bigpay.mobile",
+    "expected_kind": "refund",
+    "logits": [
+      -0.937626,
+      -2.013422,
+      -1.482054,
+      4.128283,
+      -0.859054,
+      -1.843708
+    ],
+    "probs": [
+      0.002559,
+      0.000722,
+      0.001349,
+      0.991683,
+      0.002807,
+      0.000881
+    ]
+  },
+  {
+    "id": "ng5-dev-37",
+    "text": "Account balance inquiry: Your savings balance at Kedai Kopi Ah Seng Cheras is RM 181.11.",
+    "source": "my.com.tngdigital.ewallet",
+    "expected_kind": "reject",
+    "logits": [
+      3.567514,
+      -0.883226,
+      -1.915488,
+      -2.194507,
+      -1.996399,
+      -1.858504
+    ],
+    "probs": [
+      0.98896,
+      0.005262,
+      0.001562,
+      0.001125,
+      0.00142,
+      0.00167
+    ]
+  },
+  {
+    "id": "ng5-dev-38",
+    "text": "Secure2u approval requested: Payment of RM 455.85 to FamilyMart Sunway Cheras (Ref 782966). Approve in app.",
+    "source": "com.maybank2u.life",
+    "expected_kind": "reject",
+    "logits": [
+      3.864346,
+      -1.897431,
+      -2.018255,
+      -1.916062,
+      -1.937528,
+      -1.916495
+    ],
+    "probs": [
+      0.994593,
+      0.001132,
+      0.000982,
+      0.001107,
+      0.00108,
+      0.001107
+    ]
+  },
+  {
+    "id": "ng5-dev-39",
+    "text": "Kod TAC anda ialah 489208 bagi bayaran RM20.00 di Watsons Malaysia.",
+    "source": "com.atome.my",
+    "expected_kind": "reject",
+    "logits": [
+      3.833993,
+      -1.769802,
+      -1.832021,
+      -1.927169,
+      -1.756006,
+      -1.824668
+    ],
+    "probs": [
+      0.993581,
+      0.001362,
+      0.001265,
+      0.001131,
+      0.001384,
+      0.001276
+    ]
+  },
+  {
+    "id": "ng5-dev-40",
+    "text": "Syok promo! Spend at MR DIY One Utama to claim RM 877.51 voucher & cashback!",
+    "source": "my.com.rhb.mobilebank",
+    "expected_kind": "reject",
+    "logits": [
+      3.873617,
+      -2.172744,
+      -1.885934,
+      -1.940468,
+      -1.87101,
+      -1.891462
+    ],
+    "probs": [
+      0.994708,
+      0.00081,
+      0.001135,
+      0.001064,
+      0.001155,
+      0.001128
+    ]
+  },
+  {
+    "id": "ng5-dev-41",
+    "text": "Transfer complete: RM 100.00 moved from your ShopeePay MY wallet to your PETRONAS Setia Alam account.",
+    "source": "com.shopee.pay.my",
+    "expected_kind": "transfer",
+    "logits": [
+      -1.900002,
+      -1.040808,
+      -1.57678,
+      -2.033448,
+      4.281974,
+      -1.006325
+    ],
+    "probs": [
+      0.00069,
+      0.001895,
+      0.001009,
+      0.00059,
+      0.993842,
+      0.001974
+    ]
+  },
+  {
+    "id": "ng5-dev-42",
+    "text": "Gaji anda telah dipasukkan ke dalam akaun RHB anda sebanyak RM 40.35.",
+    "source": "my.com.rhb.mobilebank",
+    "expected_kind": "income",
+    "logits": [
+      -0.863335,
+      -2.108485,
+      3.397226,
+      -1.66916,
+      -0.060852,
+      -2.108757
+    ],
+    "probs": [
+      0.006465,
+      0.001494,
+      0.971426,
+      0.002505,
+      0.016617,
+      0.001494
+    ]
+  },
+  {
+    "id": "ng5-dev-43",
+    "text": "{\"text\": \"3DS 299399 untuk permintaan RM 392.78 pada Kedai Kopi Ah Seng Subang.\"}",
+    "source": "com.shopee.pay.my",
+    "expected_kind": "reject",
+    "logits": [
+      2.662543,
+      0.166507,
+      -2.520656,
+      -1.380497,
+      -1.785688,
+      -2.309306
+    ],
+    "probs": [
+      0.932738,
+      0.049482,
+      0.002096,
+      0.008017,
+      0.004977,
+      0.002688
+    ]
+  },
+  {
+    "id": "ng5-dev-44",
+    "text": "Reminder: Your Gentari EV Hub Subang bill of RM 160.21 is due on 2026-11-28. Pay before due date to avoid late fee.",
+    "source": "com.cimb2u.octo",
+    "expected_kind": "reject",
+    "logits": [
+      3.816935,
+      -1.916177,
+      -2.018569,
+      -1.834573,
+      -2.013697,
+      -1.686361
+    ],
+    "probs": [
+      0.99393,
+      0.00117,
+      0.001037,
+      0.001288,
+      0.001043,
+      0.001533
+    ]
+  },
+  {
+    "id": "ng5-dev-45",
+    "text": "交易被拒绝：Gentari EV Hub RM176.98，未从您的账户扣除。",
+    "source": "com.shopee.my",
+    "expected_kind": "reject",
+    "logits": [
+      3.835989,
+      -1.976275,
+      -2.034313,
+      -2.030963,
+      -1.991856,
+      -2.076103
+    ],
+    "probs": [
+      0.99494,
+      0.001067,
+      0.000996,
+      0.001,
+      0.001047,
+      0.000949
+    ]
+  },
+  {
+    "id": "ng5-dev-46",
+    "text": "Done bayar RM460.37 to LDP Toll pakai BigPay, balance RM 2,565.69.",
+    "source": "com.bigpay.mobile",
+    "expected_kind": "expense",
+    "logits": [
+      -0.765952,
+      4.383051,
+      -1.363099,
+      -1.237186,
+      -1.071445,
+      -1.231857
+    ],
+    "probs": [
+      0.002322,
+      0.992232,
+      0.00115,
+      0.001334,
+      0.001621,
+      0.001342
+    ]
+  },
+  {
+    "id": "ng5-dev-47",
+    "text": "Pembayaran RM 79.61 kepada Kedai Kopi Ah Seng PJ telah dibatalkan oleh pihak bank.",
+    "source": "com.cimb2u.octo",
+    "expected_kind": "reject",
+    "logits": [
+      1.196573,
+      0.46011,
+      -2.380232,
+      -0.283282,
+      -1.549682,
+      -1.663867
+    ],
+    "probs": [
+      0.593561,
+      0.249563,
+      0.00883,
+      0.104077,
+      0.023459,
+      0.02051
+    ]
+  },
+  {
+    "id": "ng5-dev-48",
+    "text": "Your payment of RM 262.42 at MPH Bookstores PJ was declined due to insufficient balance.",
+    "source": "my.com.publicbank.mypb",
+    "expected_kind": "reject",
+    "logits": [
+      3.916803,
+      -2.714732,
+      -1.969069,
+      -1.871826,
+      -1.745635,
+      -1.92317
+    ],
+    "probs": [
+      0.995211,
+      0.000407,
+      0.000979,
+      0.001097,
+      0.001273,
+      0.001033
+    ]
+  },
+  {
+    "id": "ng5-dev-49",
+    "text": "到账成功：收到来自 Amanda 的转账 RM202.82。",
+    "source": "my.com.publicbank.mypb",
+    "expected_kind": "income",
+    "logits": [
+      -1.022604,
+      -1.493932,
+      4.00192,
+      -1.80424,
+      -1.371146,
+      -1.242423
+    ],
+    "probs": [
+      0.002684,
+      0.001542,
+      0.99085,
+      0.00107,
+      0.001781,
+      0.002072
+    ]
+  },
+  {
+    "id": "ng5-dev-50",
+    "text": "Order RM 250.00 kat Machines Mid Valley cancelled already, didn't deduct money.",
+    "source": "com.shopee.my",
+    "expected_kind": "reject",
+    "logits": [
+      3.853153,
+      -2.098962,
+      -1.595241,
+      -1.909568,
+      -2.176086,
+      -1.858109
+    ],
+    "probs": [
+      0.994303,
+      0.000904,
+      0.001636,
+      0.00113,
+      0.000826,
+      0.001201
+    ]
+  },
+  {
+    "id": "ng5-dev-51",
+    "text": "Alamak, payment RM406.13 at Farmasi Mesra Rakyat tak lepas lah, insufficient balance.",
+    "source": "com.cimb2u.octo",
+    "expected_kind": "reject",
+    "logits": [
+      3.781891,
+      -1.932812,
+      -2.064543,
+      -1.997587,
+      -1.755488,
+      -2.024644
+    ],
+    "probs": [
+      0.994126,
+      0.001196,
+      0.001024,
+      0.001108,
+      0.001473,
+      0.001073
+    ]
+  },
+  {
+    "id": "ng5-dev-52",
+    "text": "Gaji sebanyak RM15.00 telah dikreditkan ke akaun anda.",
+    "source": "my.com.publicbank.mypb",
+    "expected_kind": "income",
+    "logits": [
+      -1.356035,
+      -1.452717,
+      4.053862,
+      -1.508733,
+      -1.301771,
+      -1.600801
+    ],
+    "probs": [
+      0.001708,
+      0.001524,
+      0.992239,
+      0.001427,
+      0.001821,
+      0.001281
+    ]
+  },
+  {
+    "id": "ng5-dev-53",
+    "text": "预授权冻结：Pusat Pakar Medis Puteri KL RM 188.74 待商户最终结算。",
+    "source": "com.grabtaxi.passenger",
+    "expected_kind": "reject",
+    "logits": [
+      3.03188,
+      -2.633607,
+      -0.829533,
+      -1.481666,
+      -1.532573,
+      -1.978243
+    ],
+    "probs": [
+      0.976306,
+      0.001244,
+      0.010391,
+      0.004825,
+      0.004544,
+      0.00269
+    ]
+  },
+  {
+    "id": "ng5-dev-54",
+    "text": "Congrats! Spend RM 182.89 at Lazada Malaysia Puchong to get RM 1.20 cashback voucher!",
+    "source": "com.cimb2u.octo",
+    "expected_kind": "reject",
+    "logits": [
+      3.399752,
+      -1.457403,
+      -1.341759,
+      -1.853782,
+      -2.054516,
+      -1.649002
+    ],
+    "probs": [
+      0.986764,
+      0.003255,
+      0.003729,
+      0.002042,
+      0.001612,
+      0.002598
+    ]
+  },
+  {
+    "id": "ng5-dev-55",
+    "text": "Credit limit update: Available limit is RM 27.34.",
+    "source": "my.com.tngdigital.ewallet",
+    "expected_kind": "reject",
+    "logits": [
+      3.635199,
+      -1.405849,
+      -2.052489,
+      -2.149634,
+      -1.383036,
+      -2.315525
+    ],
+    "probs": [
+      0.991428,
+      0.002634,
+      0.001231,
+      0.001098,
+      0.002706,
+      0.000903
+    ]
+  },
+  {
+    "id": "ng5-dev-56",
+    "text": "Unlock RM 2.50 discount when you checkout RM 201.45 at Pasar Segar Sejahtera Cheras. Claim now!",
+    "source": "com.maybank2u.life",
+    "expected_kind": "reject",
+    "logits": [
+      1.094861,
+      1.181648,
+      -0.418088,
+      -2.098112,
+      -1.570301,
+      -1.026547
+    ],
+    "probs": [
+      0.412299,
+      0.45662,
+      0.069534,
+      0.009634,
+      0.017926,
+      0.033987
+    ]
+  },
+  {
+    "id": "ng5-dev-57",
+    "text": "您在 MR DIY One Utama 的 RM249.26 扣款失败，余额不足。",
+    "source": "com.ambank.ambankmobile",
+    "expected_kind": "reject",
+    "logits": [
+      3.85784,
+      -2.248591,
+      -2.168697,
+      -1.999032,
+      -1.577519,
+      -2.169046
+    ],
+    "probs": [
+      0.994913,
+      0.000755,
+      0.000829,
+      0.001012,
+      0.001662,
+      0.000829
+    ]
+  },
+  {
+    "id": "ng5-dev-58",
+    "text": "Pembayaran berjaya dibayar: RM 89.90 kepada Pusat Pakar Medis Puteri. Baki: RM 2,955.99. Jangan kongsi OTP/TAC.",
+    "source": "my.com.rhb.mobilebank",
+    "expected_kind": "expense",
+    "logits": [
+      -0.428692,
+      2.876089,
+      -0.601739,
+      -0.933886,
+      -2.422386,
+      -0.900516
+    ],
+    "probs": [
+      0.019287,
+      0.941416,
+      0.015734,
+      0.010645,
+      0.001848,
+      0.011071
+    ]
+  },
+  {
+    "id": "ng5-dev-59",
+    "text": "充值成功：已为 MyPB by Public Bank 充值 RM 624.24。",
+    "source": "my.com.publicbank.mypb",
+    "expected_kind": "reload",
+    "logits": [
+      -1.318099,
+      -0.120179,
+      -0.389487,
+      -1.144329,
+      -1.470103,
+      3.803577
+    ],
+    "probs": [
+      0.002359,
+      0.009654,
+      0.007032,
+      0.002894,
+      0.001972,
+      0.976089
+    ]
+  },
+  {
+    "id": "ng5-dev-60",
+    "text": "Pembayaran RM 127.71 kepada Tenaga Nasional Puchong telah dibatalkan oleh pihak bank.",
+    "source": "my.com.publicbank.mypb",
+    "expected_kind": "reject",
+    "logits": [
+      1.555862,
+      1.151875,
+      -2.062661,
+      -1.086956,
+      -1.580658,
+      -1.761561
+    ],
+    "probs": [
+      0.579486,
+      0.360273,
+      0.008208,
+      0.025866,
+      0.014471,
+      0.011697
+    ]
+  },
+  {
+    "id": "ng5-dev-61",
+    "text": "Baki akaun semasa anda ialah RM 472.15. Penyata bulanan telah tersedia.",
+    "source": "com.cimb2u.octo",
+    "expected_kind": "reject",
+    "logits": [
+      3.115743,
+      -2.951069,
+      -0.867004,
+      -1.007049,
+      -0.916817,
+      -2.347779
+    ],
+    "probs": [
+      0.972605,
+      0.000773,
+      0.008975,
+      0.007611,
+      0.008464,
+      0.001572
+    ]
+  },
+  {
+    "id": "ng5-dev-62",
+    "text": "Syok promo! Spend at Restoran Pelita Bangsar to claim RM17.81 voucher & cashback!",
+    "source": "com.hongleong.connect",
+    "expected_kind": "reject",
+    "logits": [
+      3.829153,
+      -2.010899,
+      -1.793816,
+      -1.967159,
+      -1.968733,
+      -1.940551
+    ],
+    "probs": [
+      0.994344,
+      0.001032,
+      0.001332,
+      0.001086,
+      0.001084,
+      0.001121
+    ]
+  },
+  {
+    "id": "ng5-dev-63",
+    "text": "Your payment of RM 186.02 at Klinik Keluarga Impian Subang was declined due to insufficient balance.",
+    "source": "my.com.tngdigital.ewallet",
+    "expected_kind": "reject",
+    "logits": [
+      3.79549,
+      -2.075207,
+      -2.190343,
+      -1.878885,
+      -1.756822,
+      -2.168642
+    ],
+    "probs": [
+      0.994541,
+      0.000996,
+      0.000869,
+      0.001254,
+      0.001448,
+      0.000892
+    ]
+  },
+  {
+    "id": "ng5-dev-64",
+    "text": "Wei key in TAC 221842 to approve RM50.00 bayar at PTPTN Pinjaman now.",
+    "source": "com.shopee.my",
+    "expected_kind": "reject",
+    "logits": [
+      3.881356,
+      -1.75661,
+      -1.897176,
+      -1.909441,
+      -1.621612,
+      -1.863616
+    ],
+    "probs": [
+      0.993803,
+      0.001308,
+      0.001109,
+      0.001093,
+      0.001533,
+      0.001153
+    ]
+  },
+  {
+    "id": "ng5-dev-65",
+    "text": "Pembayaran bil ZUS Coffee KLCC sebanyak MYR 50.00 berjaya diproses.",
+    "source": "com.hongleong.connect",
+    "expected_kind": "expense",
+    "logits": [
+      -1.148418,
+      4.209804,
+      -0.97017,
+      -1.164118,
+      -1.013909,
+      -1.20914
+    ],
+    "probs": [
+      0.001812,
+      0.990366,
+      0.002234,
+      0.001779,
+      0.002122,
+      0.001687
+    ]
+  },
+  {
+    "id": "ng5-dev-66",
+    "text": "Pembayaran bil DUKE Toll Plaza sebanyak RM97.80 berjaya diproses.",
+    "source": "com.ambank.ambankmobile",
+    "expected_kind": "expense",
+    "logits": [
+      -1.139915,
+      4.200159,
+      -1.066201,
+      -1.138436,
+      -0.741188,
+      -1.19871
+    ],
+    "probs": [
+      0.001849,
+      0.989599,
+      0.002017,
+      0.001853,
+      0.002956,
+      0.001726
+    ]
+  },
+  {
+    "id": "ng5-dev-67",
+    "text": "Peringatan bil: Bil Shopee MY Subang berjumlah RM 341.40 tarikh akhir 29/11/2026. Bayaran minimum RM 1.20.",
+    "source": "my.com.gxbank.mobile",
+    "expected_kind": "reject",
+    "logits": [
+      3.157155,
+      -1.740727,
+      -1.984165,
+      -1.935781,
+      -1.051087,
+      -1.295757
+    ],
+    "probs": [
+      0.980018,
+      0.003081,
+      0.002314,
+      0.002449,
+      0.006936,
+      0.005201
+    ]
+  },
+  {
+    "id": "ng5-dev-68",
+    "text": "Transaksi RM 385.73 di Unifi Fibre KL tidak berjaya kerana baki tidak mencukupi.",
+    "source": "com.maybank2u.life",
+    "expected_kind": "reject",
+    "logits": [
+      3.718716,
+      -1.934579,
+      -1.975115,
+      -2.007233,
+      -2.039802,
+      -2.009637
+    ],
+    "probs": [
+      0.993998,
+      0.001285,
+      0.001225,
+      0.00118,
+      0.001135,
+      0.001176
+    ]
+  },
+  {
+    "id": "ng5-dev-69",
+    "text": "限时优惠：在 Mamak Taj Curry House PJ 消费满 RM 415.58 立减 RM 5.00，点击领取优惠券！",
+    "source": "my.com.tngdigital.ewallet",
+    "expected_kind": "reject",
+    "logits": [
+      3.717993,
+      -1.478453,
+      -1.78634,
+      -1.789142,
+      -2.045388,
+      -1.759636
+    ],
+    "probs": [
+      0.99205,
+      0.002195,
+      0.001528,
+      0.001523,
+      0.001127,
+      0.001577
+    ]
+  },
+  {
+    "id": "ng5-dev-70",
+    "text": "Andalah pemenang现金回赠已存入您的账户！(RM 5.00)",
+    "source": "com.ambank.ambankmobile",
+    "expected_kind": "income",
+    "logits": [
+      0.331569,
+      -2.458575,
+      1.567517,
+      -1.594241,
+      0.150854,
+      -2.851803
+    ],
+    "probs": [
+      0.159902,
+      0.006002,
+      0.68445,
+      0.016592,
+      0.129276,
+      0.003779
+    ]
+  },
+  {
+    "id": "ng5-dev-71",
+    "text": "限时优惠：在 Farmasi Mesra Rakyat Subang 消费满 RM 197.34 立减 RM 8.00，点击领取优惠券！",
+    "source": "com.cimb2u.octo",
+    "expected_kind": "reject",
+    "logits": [
+      3.307455,
+      -0.915381,
+      -2.40785,
+      -1.662992,
+      -1.314906,
+      -1.785372
+    ],
+    "probs": [
+      0.982421,
+      0.006834,
+      0.001181,
+      0.002836,
+      0.004271,
+      0.002456
+    ]
+  },
+  {
+    "id": "ng5-dev-72",
+    "text": "Attempted debit of MYR 5.00 at Kedai Kopi Ah Seng was declined. Available balance: MYR 4229.60.",
+    "source": "com.ambank.ambankmobile",
+    "expected_kind": "reject",
+    "logits": [
+      3.844495,
+      -2.072952,
+      -1.914974,
+      -1.937922,
+      -1.908068,
+      -1.880552
+    ],
+    "probs": [
+      0.994493,
+      0.000942,
+      0.001135,
+      0.001104,
+      0.001144,
+      0.001182
+    ]
+  },
+  {
+    "id": "ng5-dev-73",
+    "text": "Credit limit update: Available limit is RM 49.56.",
+    "source": "com.shopee.pay.my",
+    "expected_kind": "reject",
+    "logits": [
+      3.770845,
+      -1.744637,
+      -2.112581,
+      -2.182822,
+      -1.255994,
+      -2.175491
+    ],
+    "probs": [
+      0.993017,
+      0.00151,
+      0.000979,
+      0.000902,
+      0.002683,
+      0.000909
+    ]
+  },
+  {
+    "id": "ng5-dev-74",
+    "text": "Congrats! Spend RM 357.75 at Kedai Kopi Ah Seng KL to get RM 8.00 cashback voucher!",
+    "source": "com.shopee.pay.my",
+    "expected_kind": "reject",
+    "logits": [
+      3.394015,
+      -1.146437,
+      -1.642417,
+      -1.855738,
+      -2.004287,
+      -1.830045
+    ],
+    "probs": [
+      0.986753,
+      0.004724,
+      0.002636,
+      0.002051,
+      0.001722,
+      0.002114
+    ]
+  },
+  {
+    "id": "ng5-dev-75",
+    "text": "Transaction complete for Uniqlo Fahrenheit88 purchase, RM 100.00 deducted from your GrabPay linked with GXBank using FPX.",
+    "source": "com.grabtaxi.passenger",
+    "expected_kind": "expense",
+    "logits": [
+      -0.693677,
+      3.80739,
+      -1.221637,
+      -1.051284,
+      -1.143159,
+      -0.290211
+    ],
+    "probs": [
+      0.004907,
+      0.978456,
+      0.002637,
+      0.003222,
+      0.002892,
+      0.007887
+    ]
+  },
+  {
+    "id": "ng5-dev-76",
+    "text": "Promosi hebat! Belanja RM 251.28 di MPH Bookstores KL untuk dapatkan rebat RM 10.00.",
+    "source": "my.com.rhb.mobilebank",
+    "expected_kind": "reject",
+    "logits": [
+      3.200417,
+      -0.798804,
+      -1.460102,
+      -1.591365,
+      -2.36707,
+      -1.582618
+    ],
+    "probs": [
+      0.978667,
+      0.008857,
+      0.004068,
+      0.003486,
+      0.0014,
+      0.003522
+    ]
+  },
+  {
+    "id": "ng5-dev-77",
+    "text": "Your RM 5.00 reload to ShopeePay has been successful via GXBank.",
+    "source": "my.com.gxbank.mobile",
+    "expected_kind": "reload",
+    "logits": [
+      -1.172431,
+      -0.952889,
+      -1.665339,
+      -1.246183,
+      -0.715749,
+      4.464961
+    ],
+    "probs": [
+      0.001308,
+      0.001693,
+      0.000732,
+      0.001199,
+      0.002238,
+      0.99283
+    ]
+  },
+  {
+    "id": "ng5-dev-78",
+    "text": "Payment of RM 125.00 at Lazada Malaysia completed. Earned 62 points. Avail bal: RM 2,297.45. Do not share your TAC.",
+    "source": "my.com.rhb.mobilebank",
+    "expected_kind": "expense",
+    "logits": [
+      0.682848,
+      2.679224,
+      -1.612042,
+      -1.116906,
+      -1.585774,
+      -1.026934
+    ],
+    "probs": [
+      0.0843,
+      0.882766,
+      0.005666,
+      0.010145,
+      0.005844,
+      0.011278
+    ]
+  },
+  {
+    "id": "ng5-dev-79",
+    "text": "扣款失败：您在 Gentari EV Hub PJ 的 RM 71.37 交易因余额不足已被拒绝。",
+    "source": "com.shopee.pay.my",
+    "expected_kind": "reject",
+    "logits": [
+      3.855093,
+      -2.399333,
+      -2.168485,
+      -1.86687,
+      -1.615811,
+      -2.051955
+    ],
+    "probs": [
+      0.9948,
+      0.000634,
+      0.000832,
+      0.001186,
+      0.001594,
+      0.000954
+    ]
+  },
+  {
+    "id": "ng5-dev-80",
+    "text": "Gaji sebanyak RM34.83 telah dikreditkan ke akaun anda.",
+    "source": "my.com.setel.mobile",
+    "expected_kind": "income",
+    "logits": [
+      -1.231115,
+      -1.690627,
+      3.988808,
+      -1.446994,
+      -1.303926,
+      -1.694242
+    ],
+    "probs": [
+      0.002135,
+      0.001243,
+      0.991768,
+      0.001656,
+      0.00196,
+      0.001238
+    ]
+  },
+  {
+    "id": "ng5-dev-81",
+    "text": "收到款项通知：RM 122.11 已经存入您的Shopee MY账户。",
+    "source": "com.shopee.my",
+    "expected_kind": "transfer",
+    "logits": [
+      -1.643365,
+      -1.763574,
+      1.484565,
+      -1.114352,
+      2.367417,
+      -2.421471
+    ],
+    "probs": [
+      0.006419,
+      0.005573,
+      0.254477,
+      0.011961,
+      0.719,
+      0.00257
+    ]
+  },
+  {
+    "id": "ng5-dev-82",
+    "text": "Reload of RM 10 into Touch 'n Go eWallet is successful.",
+    "source": "my.com.tngdigital.ewallet",
+    "expected_kind": "reload",
+    "logits": [
+      -1.100523,
+      -1.14949,
+      -1.936779,
+      -1.226517,
+      -0.739697,
+      4.541878
+    ],
+    "probs": [
+      0.001301,
+      0.001229,
+      0.000487,
+      0.001122,
+      0.00199,
+      0.993871
+    ]
+  },
+  {
+    "id": "ng5-dev-83",
+    "text": "预授权冻结中：KK Super Mart Cheras RM38.26，可用余额 MYR 2412.41。",
+    "source": "com.maybank2u.life",
+    "expected_kind": "reject",
+    "logits": [
+      3.945421,
+      -2.056727,
+      -1.797707,
+      -1.877978,
+      -1.899499,
+      -1.733036
+    ],
+    "probs": [
+      0.994663,
+      0.000853,
+      0.001157,
+      0.001053,
+      0.001026,
+      0.001248
+    ]
+  },
+  {
+    "id": "ng5-dev-84",
+    "text": "安全码 105241，用于确认 RM 7.31 付款至 ZUS Coffee KLCC。",
+    "source": "my.com.publicbank.mypb",
+    "expected_kind": "reject",
+    "logits": [
+      3.986938,
+      -2.076934,
+      -1.945894,
+      -1.785466,
+      -2.041611,
+      -1.820811
+    ],
+    "probs": [
+      0.995261,
+      0.000794,
+      0.000926,
+      0.001118,
+      0.000827,
+      0.001073
+    ]
+  },
+  {
+    "id": "ng5-dev-85",
+    "text": "Transaksi RM 427.85 di Tenaga Nasional PJ tidak berjaya kerana baki tidak mencukupi.",
+    "source": "com.cimb2u.octo",
+    "expected_kind": "reject",
+    "logits": [
+      3.718469,
+      -1.843259,
+      -1.998194,
+      -1.955042,
+      -2.031531,
+      -1.948977
+    ],
+    "probs": [
+      0.993712,
+      0.001431,
+      0.001192,
+      0.001254,
+      0.001147,
+      0.001263
+    ]
+  },
+  {
+    "id": "ng5-dev-86",
+    "text": "Anda telah membayar MYR 41.00 kepada Tenaga Nasional. Baki: MYR 1812.67.",
+    "source": "com.ambank.ambankmobile",
+    "expected_kind": "expense",
+    "logits": [
+      -1.039788,
+      4.39484,
+      -1.267838,
+      -1.22709,
+      -0.642142,
+      -1.119793
+    ],
+    "probs": [
+      0.001658,
+      0.991588,
+      0.001268,
+      0.00133,
+      0.002647,
+      0.001509
+    ]
+  },
+  {
+    "id": "ng5-dev-87",
+    "text": "Pembayaran RM 19.38 kepada Shell LDP Subang telah dibatalkan oleh pihak bank.",
+    "source": "com.cimb2u.octo",
+    "expected_kind": "reject",
+    "logits": [
+      2.279294,
+      -0.618379,
+      -2.19345,
+      -1.005634,
+      -1.917271,
+      -1.572206
+    ],
+    "probs": [
+      0.928357,
+      0.030704,
+      0.004813,
+      0.019468,
+      0.006661,
+      0.009997
+    ]
+  },
+  {
+    "id": "ng5-dev-88",
+    "text": "Reload RM 283.95 to BigPay pakai CIMB OCTO MY debit card settled! Bal RM 1561.57.",
+    "source": "com.cimb2u.octo",
+    "expected_kind": "reload",
+    "logits": [
+      -1.101099,
+      -0.713328,
+      -1.354128,
+      -1.010573,
+      -1.156243,
+      4.510633
+    ],
+    "probs": [
+      0.001348,
+      0.002127,
+      0.001001,
+      0.001499,
+      0.001263,
+      0.992762
+    ]
+  },
+  {
+    "id": "ng5-dev-89",
+    "text": "Alamak, payment RM126.72 at Indah Water tak lepas lah, insufficient balance.",
+    "source": "my.com.setel.mobile",
+    "expected_kind": "reject",
+    "logits": [
+      3.860821,
+      -2.166401,
+      -1.923554,
+      -1.978445,
+      -1.945449,
+      -1.97244
+    ],
+    "probs": [
+      0.99492,
+      0.000828,
+      0.001102,
+      0.001033,
+      0.001074,
+      0.001041
+    ]
+  },
+  {
+    "id": "ng5-dev-90",
+    "text": "Syok! Jason DuitNow RM 74.73 masuk your RHB Mobile Banking.",
+    "source": "my.com.rhb.mobilebank",
+    "expected_kind": "income",
+    "logits": [
+      -1.267029,
+      -1.405586,
+      3.817115,
+      -1.767742,
+      -1.888598,
+      -1.737432
+    ],
+    "probs": [
+      0.002504,
+      0.002127,
+      0.991336,
+      0.001389,
+      0.001205,
+      0.001439
+    ]
+  },
+  {
+    "id": "ng5-dev-91",
+    "text": "DuitNow QR purchase: RM83.75 deducted from Atome BNPL for ZUS Coffee KLCC.",
+    "source": "com.atome.my",
+    "expected_kind": "expense",
+    "logits": [
+      -0.950068,
+      4.173101,
+      -0.823245,
+      -1.350462,
+      -0.814147,
+      -1.248519
+    ],
+    "probs": [
+      0.002385,
+      0.988879,
+      0.002769,
+      0.001489,
+      0.002799,
+      0.001679
+    ]
+  },
+  {
+    "id": "ng5-dev-92",
+    "text": "{\"message\": \"Pesan OTP 236966 untuk pengesahan pembayaran RM 168.84 kepada ZUS Coffee KLCC PJ.\", \"type\": \"OTP\"}",
+    "source": "com.shopee.pay.my",
+    "expected_kind": "reject",
+    "logits": [
+      3.818376,
+      -1.65711,
+      -1.874284,
+      -1.841532,
+      -1.811731,
+      -1.839861
+    ],
+    "probs": [
+      0.99332,
+      0.001583,
+      0.001226,
+      0.001274,
+      0.00132,
+      0.001277
+    ]
+  },
+  {
+    "id": "ng5-dev-93",
+    "text": "已取消订单退款 RM 5（商户：Kedai Kopi Ah Seng）已退款到账。",
+    "source": "com.ambank.ambankmobile",
+    "expected_kind": "refund",
+    "logits": [
+      -1.087837,
+      -1.292781,
+      -1.557992,
+      3.997469,
+      -1.298688,
+      -1.530954
+    ],
+    "probs": [
+      0.002498,
+      0.001963,
+      0.001437,
+      0.990668,
+      0.00195,
+      0.001483
+    ]
+  },
+  {
+    "id": "ng5-dev-94",
+    "text": "Done bayar RM 5.00 to Kedai Kopi Ah Seng pakai Touch 'n Go eWallet, balance RM3433.29.",
+    "source": "my.com.tngdigital.ewallet",
+    "expected_kind": "expense",
+    "logits": [
+      -0.918956,
+      4.38775,
+      -1.134933,
+      -1.17749,
+      -0.956465,
+      -1.015683
+    ],
+    "probs": [
+      0.001927,
+      0.991592,
+      0.001495,
+      0.001422,
+      0.001844,
+      0.00172
+    ]
+  },
+  {
+    "id": "ng5-dev-95",
+    "text": "扣款失败：您在 Kedai Kopi Ah Seng Subang 的 RM 443.51 交易因余额不足已被拒绝。",
+    "source": "my.com.publicbank.mypb",
+    "expected_kind": "reject",
+    "logits": [
+      3.818942,
+      -2.077571,
+      -2.169847,
+      -1.797034,
+      -1.801569,
+      -1.967824
+    ],
+    "probs": [
+      0.99439,
+      0.000966,
+      0.000866,
+      0.001343,
+      0.001336,
+      0.001099
+    ]
+  },
+  {
+    "id": "ng5-dev-96",
+    "text": "您的支付失败了，POPULAR Book Co., 金额：RM 100.00。",
+    "source": "com.hongleong.connect",
+    "expected_kind": "reject",
+    "logits": [
+      3.071251,
+      -0.890794,
+      -1.400864,
+      -2.109853,
+      -2.41813,
+      -1.073692
+    ],
+    "probs": [
+      0.974575,
+      0.009214,
+      0.005057,
+      0.002196,
+      0.001528,
+      0.007431
+    ]
+  },
+  {
+    "id": "ng5-dev-97",
+    "text": "预授权冻结：Kedai Kopi Ah Seng Subang RM 116.50 待商户最终结算。",
+    "source": "my.com.tngdigital.ewallet",
+    "expected_kind": "reject",
+    "logits": [
+      3.61519,
+      -2.04279,
+      -2.456344,
+      -1.719959,
+      -0.871976,
+      -2.501692
+    ],
+    "probs": [
+      0.990293,
+      0.001273,
+      0.000783,
+      0.001861,
+      0.005048,
+      0.000742
+    ]
+  },
+  {
+    "id": "ng5-dev-98",
+    "text": "Credit limit update: Available limit is RM 397.15.",
+    "source": "my.com.gxbank.mobile",
+    "expected_kind": "reject",
+    "logits": [
+      3.805947,
+      -1.818414,
+      -2.126429,
+      -2.09084,
+      -1.40154,
+      -2.105206
+    ],
+    "probs": [
+      0.993662,
+      0.001329,
+      0.000925,
+      0.000965,
+      0.00217,
+      0.000948
+    ]
+  },
+  {
+    "id": "ng5-dev-99",
+    "text": "已成功从 ShopeePay MY 扣款 RM 25，支付给 Watsons Malaysia。余额 RM 3,982.96。",
+    "source": "com.shopee.pay.my",
+    "expected_kind": "expense",
+    "logits": [
+      -0.536236,
+      4.256463,
+      -1.093845,
+      -1.532059,
+      -0.771976,
+      -1.373968
+    ],
+    "probs": [
+      0.003521,
+      0.989578,
+      0.001827,
+      0.001091,
+      0.002668,
+      0.001314
+    ]
+  }
+]

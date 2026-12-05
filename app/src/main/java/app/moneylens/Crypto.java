@@ -24,6 +24,17 @@ public final class Crypto {
     byte[] header=ByteBuffer.allocate(20).put(new byte[]{77,76,66,1}).put(salt).array();byte[] enc=seal(plain,new SecretKeySpec(key,"AES"),header);return ByteBuffer.allocate(header.length+enc.length).put(header).put(enc).array();
   }
   public static byte[] restore(byte[] file,char[] password)throws Exception{
-    if(file.length<50||file.length>65_000_000||file[0]!=77||file[1]!=76||file[2]!=66||file[3]!=1)throw new IllegalArgumentException("Not a supported MoneyLens backup.");byte[] head=Arrays.copyOf(file,20);return open(Arrays.copyOfRange(file,20,file.length),derive(password,Arrays.copyOfRange(file,4,20)),head);
+    byte[] salt=extractSalt(file);byte[] head=Arrays.copyOf(file,20);return open(Arrays.copyOfRange(file,20,file.length),derive(password,salt),head);
+  }
+  public static byte[] extractSalt(byte[] file){
+    if(file==null||file.length<50||file.length>65_000_000||file[0]!=77||file[1]!=76||file[2]!=66||file[3]!=1)throw new IllegalArgumentException("Not a supported MoneyLens backup.");
+    return Arrays.copyOfRange(file,4,20);
+  }
+  public static byte[] restoreWithKey(byte[] file,byte[] expectedSalt,byte[] key)throws Exception{
+    byte[] salt=extractSalt(file);
+    if(expectedSalt==null||expectedSalt.length!=16||!Arrays.equals(salt,expectedSalt))throw new IllegalArgumentException("Sync file password changed on another device. Re-link with your sync password.");
+    if(key==null||key.length!=32)throw new IllegalArgumentException("Invalid sync key.");
+    byte[] head=Arrays.copyOf(file,20);
+    return open(Arrays.copyOfRange(file,20,file.length),new SecretKeySpec(key,"AES"),head);
   }
 }

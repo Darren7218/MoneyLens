@@ -181,8 +181,249 @@ public final class Automation {
    if(prefs.optBoolean("weeklyBudgetNudge",false)){JSONObject nudge=Finance.weeklyBudgetNudge(s,now);if(nudge!=null)alert(c,nudge.getString("key"),nudge.getString("title"),nudge.getString("body"),"plan");}
   }
   try{Vault.createLocalSnapshot(c,"auto");}catch(Exception ignored){}
+  try{Vault.pruneOrphanReceipts(c);}catch(Exception ignored){}
+  try{if(hasCloudConfig(c))syncCloudNow(c,false);}catch(Exception ignored){}
   autoBackup(c,false);MoneyWidget.refresh(c,s);
   AlarmReceiver.scheduleNext(c,s);
+ }
+ public static boolean hasCloudConfig(Context c){return new File(c.getNoBackupFilesDir(),"cloud-sync").exists();}
+ private static String sha256Hex(byte[] data){
+  try{return Extras.hex(java.security.MessageDigest.getInstance("SHA-256").digest(data==null?new byte[0]:data));}
+  catch(Exception e){return "";}
+ }
+ private static byte[] readUriBounded(Context c,Uri uri)throws Exception{
+  try(InputStream in=c.getContentResolver().openInputStream(uri)){
+   if(in==null)throw new IOException("Could not open Google Drive file.");
+   ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[8192];int n;
+   while((n=in.read(b))!=-1){
+    if(out.size()+n>65_000_000)throw new IOException("Sync file exceeds 65 MB.");
+    out.write(b,0,n);
+   }
+   return out.toByteArray();
+  }
+ }
+ private static void writeUri(Context c,Uri uri,byte[] data)throws Exception{
+  OutputStream out=null;
+  try{
+   try{out=c.getContentResolver().openOutputStream(uri,"wt");}
+   catch(IllegalArgumentException|FileNotFoundException e){out=c.getContentResolver().openOutputStream(uri,"w");}
+   if(out==null)throw new IOException("Could not write Google Drive file.");
+   out.write(data);out.flush();
+  }finally{
+   if(out!=null)try{out.close();}catch(Exception ignored){}
+  }
+ }
+ private static JSONObject loadCloudConfig(Context c)throws Exception{
+  return new JSONObject(new String(Vault.readSecret(c,"cloud-sync"),StandardCharsets.UTF_8));
+ }
+ private static void saveCloudConfig(Context c,JSONObject cfg)throws Exception{
+  Vault.writeSecret(c,"cloud-sync",cfg.toString().getBytes(StandardCharsets.UTF_8));
+  SharedPreferences.Editor ed=c.getSharedPreferences("health",0).edit();
+  ed.putBoolean("googleBackupEnabled",cfg.optBoolean("googleBackup",false));
+  boolean hasDrive=!cfg.optString("driveUri","").isEmpty();
+  ed.putBoolean("driveSyncLinked",hasDrive);
+  ed.putString("driveSyncName",hasDrive?cfg.optString("driveName","MoneyLens-Sync.moneylens"):"");
+  ed.apply();
+ }
+ public static synchronized JSONObject configureGoogleBackup(Context c,char[] password)throws Exception{
+  if(password==null||password.length<10)throw new IllegalArgumentException("Use a sync passphrase of at least 10 characters.");
+  byte[] salt=Crypto.random(16),key=Crypto.derive(password,salt).getEncoded();
+  JSONObject cfg=new JSONObject();
+  if(hasCloudConfig(c)){
+   try{cfg=loadCloudConfig(c);}catch(Exception ignored){}
+  }
+  try{
+   cfg.put("googleBackup",true).put("salt",android.util.Base64.encodeToString(salt,2)).put("key",android.util.Base64.encodeToString(key,2));
+   saveCloudConfig(c,cfg);
+  }finally{Arrays.fill(key,(byte)0);}
+  refreshGoogleAccountBackup(c,true);
+  return new JSONObject().put("googleBackedUp",true).put("driveSynced",false);
+ }
+ public static synchronized JSONObject configureDriveSyncCreate(Context c,Uri docUri,String displayName,char[] password)throws Exception{
+  if(password==null||password.length<10)throw new IllegalArgumentException("Use a sync passphrase of at least 10 characters.");
+  byte[] salt=Crypto.random(16),key=Crypto.derive(password,salt).getEncoded();
+  try{
+   JSONObject cfg=new JSONObject()
+    .put("googleBackup",true)
+    .put("driveUri",docUri.toString())
+    .put("driveName",displayName==null||displayName.trim().isEmpty()?"MoneyLens-Sync.moneylens":displayName.trim())
+    .put("salt",android.util.Base64.encodeToString(salt,2))
+    .put("key",android.util.Base64.encodeToString(key,2));
+   byte[] encrypted=Crypto.backupWithKey(Vault.backupPlain(c),salt,key);
+   writeUri(c,docUri,encrypted);
+   saveCloudConfig(c,cfg);
+   long now=System.currentTimeMillis();
+   long rev=Vault.read(c).optLong("revision",0L);
+   c.getSharedPreferences("health",0).edit().putLong("driveSyncAt",now).putString("driveSyncError","").putString("lastDriveSyncHash",sha256Hex(encrypted)).putLong("lastDriveSyncRev",rev).putLong("backupSuccess",now).apply();
+  }finally{Arrays.fill(key,(byte)0);}
+  refreshGoogleAccountBackup(c,true);
+  return new JSONObject().put("googleBackedUp",true).put("driveSynced",true).put("addedTx",0);
+ }
+ public static synchronized JSONObject configureDriveSyncLink(Context c,Uri docUri,String displayName,char[] password)throws Exception{
+  if(password==null||password.length<10)throw new IllegalArgumentException("Enter your 10+ character sync passphrase.");
+  byte[] raw=readUriBounded(c,docUri);
+  if(raw.length==0)return configureDriveSyncCreate(c,docUri,displayName,password);
+  byte[] remoteSalt=Crypto.extractSalt(raw);
+  byte[] key=Crypto.derive(password,remoteSalt).getEncoded();
+  try{
+   byte[] plain=Crypto.restoreWithKey(raw,remoteSalt,key);
+   BackupArchive.Contents remoteContents=BackupArchive.unpack(plain);
+   JSONObject before=Vault.read(c);
+   JSONObject merged=Vault.applyMergedContents(c,remoteContents);
+   JSONObject summary=Finance.mergeSummary(before,merged);
+   byte[] pushed=Crypto.backupWithKey(Vault.backupPlain(c),remoteSalt,key);
+   writeUri(c,docUri,pushed);
+   JSONObject cfg=new JSONObject()
+    .put("googleBackup",true)
+    .put("driveUri",docUri.toString())
+    .put("driveName",displayName==null||displayName.trim().isEmpty()?"MoneyLens-Sync.moneylens":displayName.trim())
+    .put("salt",android.util.Base64.encodeToString(remoteSalt,2))
+    .put("key",android.util.Base64.encodeToString(key,2));
+   saveCloudConfig(c,cfg);
+   long now=System.currentTimeMillis();
+   long rev=merged.optLong("revision",0L);
+   c.getSharedPreferences("health",0).edit().putLong("driveSyncAt",now).putString("driveSyncError","").putString("lastDriveSyncHash",sha256Hex(pushed)).putLong("lastDriveSyncRev",rev).putLong("backupSuccess",now).apply();
+   refreshGoogleAccountBackup(c,true);
+   MoneyWidget.refresh(c,merged);
+   return summary.put("googleBackedUp",true).put("driveSynced",true);
+  }finally{Arrays.fill(key,(byte)0);}
+ }
+ public static synchronized boolean refreshGoogleAccountBackup(Context c,boolean force)throws Exception{
+  if(!hasCloudConfig(c))return false;
+  JSONObject cfg=loadCloudConfig(c);
+  if(!cfg.optBoolean("googleBackup",false))return false;
+  SharedPreferences health=c.getSharedPreferences("health",0);
+  JSONObject st=Vault.read(c);
+  long rev=st.optLong("revision",0L);
+  if(!force&&health.getLong("lastGoogleBackupRev",-1L)==rev&&Vault.hasGoogleBackupCopy(c))return false;
+  byte[] salt=android.util.Base64.decode(cfg.getString("salt"),2);
+  byte[] key=android.util.Base64.decode(cfg.getString("key"),2);
+  try{
+   byte[] encrypted=Crypto.backupWithKey(Vault.backupPlainBounded(c,20_000_000),salt,key);
+   long now=System.currentTimeMillis();
+   int txCount=Finance.diffStates(null,st).getJSONObject("candidate").optInt("txCount",0);
+   Vault.writeGoogleBackupBytes(c,encrypted,txCount,now);
+   health.edit().putLong("googleBackupUpdatedAt",now).putLong("lastGoogleBackupRev",rev).putString("googleBackupError","").putLong("backupSuccess",now).apply();
+   return true;
+  }catch(Exception e){
+   health.edit().putString("googleBackupError","Could not refresh encrypted Google Account backup copy.").apply();
+   if(force)throw e;
+   return false;
+  }finally{Arrays.fill(key,(byte)0);}
+ }
+ public static synchronized JSONObject syncCloudNow(Context c,boolean force)throws Exception{
+  if(!hasCloudConfig(c))throw new IllegalStateException("Activate Google Account Backup or link a Drive sync file first.");
+  JSONObject cfg=loadCloudConfig(c);
+  SharedPreferences health=c.getSharedPreferences("health",0);
+  JSONObject result=new JSONObject().put("addedTx",0).put("addedAccounts",0).put("addedBudgets",0).put("addedBills",0).put("addedGoals",0).put("addedDebts",0).put("changed",false).put("driveSynced",false).put("googleBackedUp",false).put("skippedUnchanged",false);
+  String driveUri=cfg.optString("driveUri","");
+  if(!driveUri.isEmpty()){
+   byte[] salt=android.util.Base64.decode(cfg.getString("salt"),2);
+   byte[] key=android.util.Base64.decode(cfg.getString("key"),2);
+   try{
+    Uri uri=Uri.parse(driveUri);
+    byte[] remoteRaw=readUriBounded(c,uri);
+    String remoteHash=sha256Hex(remoteRaw);
+    JSONObject before=Vault.read(c);
+    long localRev=before.optLong("revision",0L);
+    if(!force&&remoteRaw.length>=50&&remoteHash.equals(health.getString("lastDriveSyncHash",""))&&localRev==health.getLong("lastDriveSyncRev",-1L)){
+     boolean gUpdated=refreshGoogleAccountBackup(c,false);
+     return result.put("driveSynced",true).put("skippedUnchanged",true).put("googleBackedUp",gUpdated||cfg.optBoolean("googleBackup",false));
+    }
+    BackupArchive.Contents remoteContents=null;
+    JSONObject merged=before;
+    if(remoteRaw.length>=50){
+     byte[] remoteSalt=Crypto.extractSalt(remoteRaw);
+     if(!Arrays.equals(remoteSalt,salt)){
+      String msg="Sync passphrase was changed on another device. Tap Link Existing Drive File to enter the updated passphrase.";
+      health.edit().putString("driveSyncError",msg).apply();
+      if(force)throw new IllegalStateException(msg);
+      return result;
+     }
+     byte[] plain=Crypto.restoreWithKey(remoteRaw,salt,key);
+     remoteContents=BackupArchive.unpack(plain);
+     merged=Vault.applyMergedContents(c,remoteContents);
+     result=Finance.mergeSummary(before,merged);
+    }
+    boolean localDirty=remoteRaw.length<50||localRev!=health.getLong("lastDriveSyncRev",-1L);
+    boolean remoteChangedAfterMerge=remoteContents!=null&&Finance.mergeSummary(remoteContents.state,merged).optBoolean("changed",false);
+    boolean wroteDrive=false;
+    String nextHash=remoteHash;
+    if(force||localDirty||remoteChangedAfterMerge){
+     byte[] outgoing=Crypto.backupWithKey(Vault.backupPlain(c),salt,key);
+     writeUri(c,uri,outgoing);
+     nextHash=sha256Hex(outgoing);
+     wroteDrive=true;
+    }
+    long now=System.currentTimeMillis();
+    long newRev=merged.optLong("revision",localRev);
+    health.edit().putLong("driveSyncAt",now).putString("driveSyncError","").putString("lastDriveSyncHash",nextHash).putLong("lastDriveSyncRev",newRev).putLong("backupSuccess",now).apply();
+    result.put("driveSynced",true).put("wroteDrive",wroteDrive);
+   }catch(Exception e){
+    String msg=e instanceof IllegalArgumentException||e instanceof IllegalStateException?e.getMessage():"Could not access Google Drive sync file. Link it again in Settings.";
+    health.edit().putString("driveSyncError",msg).apply();
+    if(force)throw e;
+   }finally{Arrays.fill(key,(byte)0);}
+  }
+  boolean gUpdated=refreshGoogleAccountBackup(c,force||result.optBoolean("driveSynced"));
+  result.put("googleBackedUp",gUpdated||cfg.optBoolean("googleBackup",false));
+  try{MoneyWidget.refresh(c);}catch(Exception ignored){}
+  return result;
+ }
+ public static synchronized JSONObject rotateCloudPassphrase(Context c,char[] newPassword)throws Exception{
+  if(newPassword==null||newPassword.length<10)throw new IllegalArgumentException("Use a sync passphrase of at least 10 characters.");
+  if(!hasCloudConfig(c))return configureGoogleBackup(c,newPassword).put("rotated",true);
+  JSONObject cfg=loadCloudConfig(c);
+  String driveUri=cfg.optString("driveUri","");
+  if(!driveUri.isEmpty()){
+   try{syncCloudNow(c,false);}catch(Exception ignored){}
+   cfg=loadCloudConfig(c);
+  }
+  byte[] newSalt=Crypto.random(16),newKey=Crypto.derive(newPassword,newSalt).getEncoded();
+  boolean driveSynced=false;
+  try{
+   cfg.put("googleBackup",true).put("salt",android.util.Base64.encodeToString(newSalt,2)).put("key",android.util.Base64.encodeToString(newKey,2));
+   if(!driveUri.isEmpty()){
+    Uri uri=Uri.parse(driveUri);
+    byte[] outgoing=Crypto.backupWithKey(Vault.backupPlain(c),newSalt,newKey);
+    writeUri(c,uri,outgoing);
+    long now=System.currentTimeMillis();
+    long rev=Vault.read(c).optLong("revision",0L);
+    c.getSharedPreferences("health",0).edit().putLong("driveSyncAt",now).putString("driveSyncError","").putString("lastDriveSyncHash",sha256Hex(outgoing)).putLong("lastDriveSyncRev",rev).putLong("backupSuccess",now).apply();
+    driveSynced=true;
+   }
+   saveCloudConfig(c,cfg);
+  }finally{Arrays.fill(newKey,(byte)0);}
+  refreshGoogleAccountBackup(c,true);
+  return new JSONObject().put("googleBackedUp",true).put("driveSynced",driveSynced).put("rotated",true);
+ }
+ public static void syncDriveIfDirty(Context c){
+  try{
+   if(!hasCloudConfig(c))return;
+   SharedPreferences health=c.getSharedPreferences("health",0);
+   if(!health.getBoolean("driveSyncLinked",false))return;
+   long now=System.currentTimeMillis();
+   if(now-health.getLong("driveSyncAt",0L)<15_000L)return;
+   long rev=Vault.read(c).optLong("revision",0L);
+   if(rev==health.getLong("lastDriveSyncRev",-1L))return;
+   syncCloudNow(c,false);
+  }catch(Exception ignored){}
+ }
+ public static synchronized void disableGoogleSync(Context c,boolean keepGoogleBackup){
+  SharedPreferences.Editor ed=c.getSharedPreferences("health",0).edit();
+  if(keepGoogleBackup&&hasCloudConfig(c)){
+   try{
+    JSONObject cfg=loadCloudConfig(c);
+    cfg.remove("driveUri");cfg.remove("driveName");
+    saveCloudConfig(c,cfg);
+    ed.putBoolean("driveSyncLinked",false).putString("driveSyncName","").putLong("driveSyncAt",0L).putString("driveSyncError","").putString("lastDriveSyncHash","").putLong("lastDriveSyncRev",-1L).apply();
+    return;
+   }catch(Exception ignored){}
+  }
+  new File(c.getNoBackupFilesDir(),"cloud-sync").delete();
+  Vault.clearGoogleBackupFiles(c);
+  ed.putBoolean("googleBackupEnabled",false).putLong("googleBackupUpdatedAt",0L).putLong("lastGoogleBackupRev",-1L).putString("googleBackupError","")
+    .putBoolean("driveSyncLinked",false).putString("driveSyncName","").putLong("driveSyncAt",0L).putString("driveSyncError","").putString("lastDriveSyncHash","").putLong("lastDriveSyncRev",-1L).apply();
  }
  public static void configure(Context c,Uri uri,char[] password)throws Exception{byte[] salt=Crypto.random(16),key=Crypto.derive(password,salt).getEncoded();JSONObject cfg=new JSONObject().put("uri",uri.toString()).put("salt",android.util.Base64.encodeToString(salt,2)).put("key",android.util.Base64.encodeToString(key,2));Vault.writeSecret(c,"auto-backup",cfg.toString().getBytes(StandardCharsets.UTF_8));Arrays.fill(key,(byte)0);c.getSharedPreferences("health",0).edit().putBoolean("autoBackup",true).apply();autoBackup(c,true);}
  private static void pruneOldAutoBackups(Context c,Uri tree,int keep){

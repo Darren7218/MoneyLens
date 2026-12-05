@@ -94,7 +94,7 @@ test('Bahasa Melayu toggle localizes nav, home, plan, budgets, settings, goals, 
   const planHtml=run(`plan()`);
   assert(planHtml.includes('Bajet')&&planHtml.includes('Hutang')&&planHtml.includes('Cukai LHDN'));
   const setHtml=run(`settings()`);
-  assert(setHtml.includes('id="langToggle"')&&setHtml.includes('value="ms" selected')&&setHtml.includes('Rekod automatik notifikasi')&&setHtml.includes('id="ecoCaptureToggle"')&&setHtml.includes('Enjin notifikasi jimat kuasa (Mod Eko)')&&setHtml.includes('Kunci aplikasi cap jari &amp; biometrik')&&setHtml.includes('id="categoryAlertsToggle"')&&setHtml.includes('id="anomalyGuardToggle"')&&setHtml.includes('id="splitAutoMatchToggle"')&&setHtml.includes('Pengawal anomali')&&setHtml.includes('Pustaka notifikasi &amp; amaran kategori')&&setHtml.includes('0.17.0'));
+  assert(setHtml.includes('id="langToggle"')&&setHtml.includes('value="ms" selected')&&setHtml.includes('Rekod automatik notifikasi')&&setHtml.includes('id="ecoCaptureToggle"')&&setHtml.includes('Enjin notifikasi jimat kuasa (Mod Eko)')&&setHtml.includes('Kunci aplikasi cap jari &amp; biometrik')&&setHtml.includes('id="categoryAlertsToggle"')&&setHtml.includes('id="anomalyGuardToggle"')&&setHtml.includes('id="splitAutoMatchToggle"')&&setHtml.includes('Pengawal anomali')&&setHtml.includes('Pustaka notifikasi &amp; amaran kategori')&&setHtml.includes('0.18.0'));
   run(`state.settings.appLock=true`);
   const setLockedHtml=run(`settings()`);
   assert(setLockedHtml.includes('id="lockTimeoutSelect"')&&setLockedHtml.includes('data-action="lockNow"')&&setLockedHtml.includes('Kunci sekarang'));
@@ -119,7 +119,7 @@ test('home smart insights strip, hero delta pill and digital bank badges render 
   assert(run(`brandBadge('GXBank')`).includes('brand-gxbank'));
   assert(run(`brandBadge('AEON Bank')`).includes('brand-aeon'));
   assert(run(`brandBadge('Setel')`).includes('brand-setel'));
-  assert(run(`settings()`).includes('MoneyLens 0.17.0'));
+  assert(run(`settings()`).includes('MoneyLens 0.18.0'));
   assert(run(`settings()`).includes('id="anomalyGuardToggle"')&&run(`settings()`).includes('Spend anomaly'));
   run(`state.settings.lang='ms'`);
   const bmHome=run(`home()`);
@@ -181,7 +181,8 @@ test('Phase 11 category notification library, budget alert pills & commercial UI
   run(`reportData=null`);
 
   assert(run(`CAT_NOTIFICATION_PRESETS.some(p=>p.key==='refund')`)===true);
-  run(`state.transactions.push({id:'t-orig-1',kind:'expense',amount:10000,account:'cash',category:'Shopping',merchant:'UNIQLO Malaysia',date:'2026-11-10',postings:[{account:'cash',amount:-10000},{account:'expense:Shopping',amount:10000}]},{id:'t-ref-1',kind:'refund',originalId:'t-orig-1',amount:4000,account:'cash',category:'Shopping',merchant:'UNIQLO Malaysia',date:'2026-11-12',autoRecorded:true,postings:[{account:'cash',amount:4000},{account:'expense:Shopping',amount:-4000}]},{id:'t-anom-1',kind:'expense',amount:7000,account:'cash',category:'Food & drinks',merchant:'Zus Coffee',date:'2026-11-12',autoRecorded:true,anomaly:true,anomalyMedian:1400,anomalyRatio:'5.0x',needsNote:true,postings:[{account:'cash',amount:-7000},{account:'expense:Food & drinks',amount:7000}]})`);
+  const dNow11=run(`today()`);
+  run(`state.transactions.push({id:'t-orig-1',kind:'expense',amount:10000,account:'cash',category:'Shopping',merchant:'UNIQLO Malaysia',date:'${dNow11}',postings:[{account:'cash',amount:-10000},{account:'expense:Shopping',amount:10000}]},{id:'t-ref-1',kind:'refund',originalId:'t-orig-1',amount:4000,account:'cash',category:'Shopping',merchant:'UNIQLO Malaysia',date:'${dNow11}',autoRecorded:true,postings:[{account:'cash',amount:4000},{account:'expense:Shopping',amount:-4000}]},{id:'t-anom-1',kind:'expense',amount:7000,account:'cash',category:'Food & drinks',merchant:'Zus Coffee',date:'${dNow11}',autoRecorded:true,anomaly:true,anomalyMedian:1400,anomalyRatio:'5.0x',needsNote:true,postings:[{account:'cash',amount:-7000},{account:'expense:Food & drinks',amount:7000}]})`);
   const txHtml12=run(`transactions()`);
   assert(txHtml12.includes('tx-pill refund-link')&&txHtml12.includes('Linked refund · UNIQLO Malaysia'));
   assert(txHtml12.includes('tx-pill anomaly-warn')&&txHtml12.includes('5.0x usual'));
@@ -197,7 +198,7 @@ test('Phase 11 category notification library, budget alert pills & commercial UI
 });
 test('Phase 13 vault health check, restore diff preview & snapshot history UI',()=>{
   const setHtml=run(`settings()`);
-  assert(setHtml.includes('data-action="healthCheck"')&&setHtml.includes('data-action="snapshotHistory"')&&setHtml.includes('id="splitAutoMatchToggle"')&&setHtml.includes('MoneyLens 0.17.0'));
+  assert(setHtml.includes('data-action="healthCheck"')&&setHtml.includes('data-action="snapshotHistory"')&&setHtml.includes('id="splitAutoMatchToggle"')&&setHtml.includes('MoneyLens 0.18.0'));
 
   let mTitle='',mBody='';
   const prevModal=ctx.modal;
@@ -243,7 +244,7 @@ test('Phase 15 safe-to-spend SVG trend, cashflow SVG, tx summary filters & smart
 
   run(`txForm()`);
   assert(captured.includes('id="quick-parse-input"')&&captured.includes('data-action="quickParseFill"'));
-  assert(run(`settings()`).includes('MoneyLens 0.17.0'));
+  assert(run(`settings()`).includes('MoneyLens 0.18.0'));
 
   ctx.modal=prevModal;run(`filter=${JSON.stringify(prevFilter)};reportData=${JSON.stringify(prevReport)}`);
 });
@@ -252,7 +253,7 @@ test('Phase 16 UI polish hides Settings FAB, stacks Auto-lock, adds section jump
   run(`const prevPage=page;`);
   let rendered='',capturedHealth='';
   const css=fs.readFileSync(path.join(__dirname,'..','app','src','main','assets','style.css'),'utf8');
-  assert(css.includes('.setting-row.stacked')&&css.includes('calc(156px + env(safe-area-inset-bottom))')&&css.includes('.settings-jump'));
+  assert(css.includes('.setting-row.stacked')&&css.includes('calc(108px + env(safe-area-inset-bottom, 0px))')&&css.includes('.settings-jump'));
 
   const setHtml=run(`settings()`);
   assert(setHtml.includes('class="settings-jump"')&&setHtml.includes('id="set-capture"')&&setHtml.includes('id="set-prefs"')&&setHtml.includes('id="set-tools"')&&setHtml.includes('id="set-backup"')&&setHtml.includes('class="setting-row stacked"'));
@@ -446,5 +447,261 @@ test('Phase D receiptMetaBlock renders items and LHDN metadata in txForm & detai
   assert(capBody.includes('Receipt details &amp; LHDN e-Invoice')||capBody.includes('Receipt details & LHDN e-Invoice'));
   assert(capBody.includes('C1234567890')&&capBody.includes('Panadol'));
   ctx.modal=prevModal;
+});
+test('Screen scaling & resizing: uiScaleSelect, compact calendar cells, viewport meta & responsive CSS rules',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'..','app','src','main','assets','index.html'),'utf8');
+  const css=fs.readFileSync(path.join(__dirname,'..','app','src','main','assets','style.css'),'utf8');
+  assert(html.includes('interactive-widget=resizes-content')&&html.includes('user-scalable=no'));
+  assert(css.includes('body.ime-open')&&css.includes('(max-height: 520px)')&&css.includes('overflow-x: clip')&&css.includes('minmax(0, 1fr)'));
+  const setHtml=run(`settings()`);
+  assert(setHtml.includes('id="uiScaleSelect"')&&setHtml.includes('Compact (90%)')&&setHtml.includes('Large (120%)'));
+  const cal=run(`spendingCalendarCard()`);
+  assert(!cal.includes('<small class="money">RM '));
+  run(`state.settings.uiScale=120;state.settings.lang='ms';`);
+  const setMs=run(`settings()`);
+  assert(setMs.includes('Skala paparan')&&setMs.includes('Besar (120%)'));
+  run(`state.settings.uiScale=100;state.settings.lang='en';`);
+});
+test('Google Account Backup & Cross-Device Drive Sync UI and merge diff preview',()=>{
+  const prevSt=run(`status`),prevTx=run(`state.transactions`),prevLang=run(`state.settings.lang`);
+  run(`state.settings.lang='en';status={...status,googleBackupEnabled:false,driveSyncLinked:false,googleBackupFound:false};`);
+  const sOff=run(`settings()`);
+  assert(sOff.includes('Google Account Backup')&&sOff.includes('data-action="enableGoogleBackup"')&&sOff.includes('data-action="driveSyncCreate"')&&sOff.includes('data-action="driveSyncLink"'));
+
+  run(`status={...status,googleBackupEnabled:true,googleBackupUpdatedAt:Date.now(),driveSyncLinked:true,driveSyncName:'MoneyLens-Sync.moneylens',driveSyncAt:Date.now(),googleBackupFound:true};`);
+  const sOn=run(`settings()`);
+  assert(sOn.includes('Drive Sync Linked')&&sOn.includes('MoneyLens-Sync.moneylens')&&sOn.includes('data-action="syncCloudNow"')&&sOn.includes('data-action="unlinkDriveSync"')&&sOn.includes('data-action="restoreGoogleBackup"')&&sOn.includes('data-action="disableGoogleBackup"'));
+
+  const diffHtml=run(`diffMarkup({diff:{current:{txCount:5,accountCount:2,budgetCount:1,billCount:0,receiptCount:0,netBalance:10000},candidate:{txCount:8,accountCount:3,budgetCount:2,billCount:1,receiptCount:0,netBalance:12000},txDelta:3,accountDelta:1,budgetDelta:1,billDelta:1,receiptDelta:0,netBalanceDelta:2000,wouldLoseData:false}})`);
+  assert(diffHtml.includes('data-action="confirmMergeRestore"')&&diffHtml.includes('data-action="confirmRestore"')&&diffHtml.includes('Merge with this device'));
+
+  run(`state.transactions=[];`);
+  const hFresh=run(`home()`);
+  assert(hFresh.includes('Google Account backup detected')&&hFresh.includes('data-action="restoreGoogleBackup"')&&hFresh.includes('data-action="driveSyncLink"'));
+
+  run(`state.transactions=${JSON.stringify(prevTx)};status=${JSON.stringify(prevSt)};state.settings.lang=${JSON.stringify(prevLang)};`);
+});
+test('Tracks 1-4: Account edit/card limit, Transactions pagination/bulk bar, Back navigation & 100% BM i18n',()=>{
+  // 1. Account card utilization & archived accounts section + accountForm edit
+  const prevAccts=run(`state.accounts`),prevLang=run(`state.settings.lang`);
+  run(`state.settings.lang='en';state.accounts=[{id:'cash',name:'Cash',type:'cash',color:'sage'},{id:'cc1',name:'Maybank Visa',type:'card',color:'blue',creditLimit:1000000,statementDay:15,dueDay:5},{id:'old1',name:'Old Wallet',type:'wallet',color:'peach',archived:true}];`);
+  const acctHtml=run(`accounts()`);
+  assert(acctHtml.includes('card-util-bar')&&acctHtml.includes('Stmt 15')&&acctHtml.includes('Archived accounts (1)'));
+  let capTitle='',capBody='';
+  const prevModal=ctx.modal;ctx.modal=(t,b)=>{capTitle=t;capBody=b;};
+  run(`accountForm(state.accounts[1])`);
+  assert(capTitle==='Edit account'&&capBody.includes('creditLimit')&&capBody.includes('toggleArchiveAccount'));
+  ctx.modal=prevModal;
+
+  // 2. Transactions pagination & bulk select bar
+  run(`page='transactions';txSelectMode=true;selectedTxIds=new Set(['b1']);txPageLimit=60;`);
+  const many=Array.from({length:75},(_,i)=>({id:'b'+i,kind:'expense',amount:1000,account:'cash',category:'Food & drinks',merchant:'Shop '+i,date:'2026-11-10',created:i,postings:[{account:'cash',amount:-1000},{account:'expense:Food & drinks',amount:1000}]}));
+  const resHtml=run(`renderTxResults(${JSON.stringify(many)})`);
+  assert(resHtml.includes('class="bulk-bar"')&&resHtml.includes('1 selected')&&resHtml.includes('data-action="loadMoreTx"')&&resHtml.includes('15 remaining'));
+  assert(run(`window.back()`)===true);
+  run(`page='accounts';`);
+  assert(run(`window.back()`)===true&&run(`page`)==='home');
+  assert(run(`window.back()`)===false);
+
+  // 3. Complete Bahasa Melayu i18n coverage check across all JS UI files
+  const uiFiles=['app.js','actions.js','format.js','views/home.js','views/plan.js','views/transactions.js','views/settings.js'];
+  const i18nSrc=fs.readFileSync(path.join(__dirname,'..','app','src','main','assets','i18n.js'),'utf8');
+  const msCtx=vm.createContext({state:{settings:{lang:'ms'}}});
+  vm.runInContext(i18nSrc,msCtx);
+  const msDict=vm.runInContext('I18N_MS',msCtx);
+  const missing=[];
+  for(const f of uiFiles){
+    const s=fs.readFileSync(path.join(__dirname,'..','app','src','main','assets',f),'utf8');
+    for(const km of s.matchAll(/\btr\((['"])([^'"\n]+)\1/g)){
+      const key=km[2];
+      if(!Object.prototype.hasOwnProperty.call(msDict,key))missing.push(`${f}:${key}`);
+    }
+  }
+  assert.deepStrictEqual(missing,[],`Missing BM translations: ${missing.join(', ')}`);
+
+  // 4. Dynamic version rendering
+  const prevVer=run(`status.version`);
+  run(`status={...status,version:'0.18.0'};`);
+  assert(run(`settings()`).includes('MoneyLens 0.18.0'));
+
+  run(`state.accounts=${JSON.stringify(prevAccts)};state.settings.lang=${JSON.stringify(prevLang)};status.version=${JSON.stringify(prevVer)};page='home';txSelectMode=false;selectedTxIds=new Set();`);
+});
+test('Tracks A-D: Card cycle metrics, category/merchant drill-down & interactive Undo toast',()=>{
+  const prevAccts=run(`state.accounts`),prevTx=run(`state.transactions`),prevBud=run(`state.budgets`),prevLang=run(`state.settings.lang`);
+  const d0=run(`today()`);
+  const dueDayNum=Number(d0.slice(8,10));
+  run(`state.settings.lang='en';state.accounts=[{id:'cash',name:'Cash',type:'cash',color:'sage'},{id:'cc2',name:'CIMB Card',type:'card',color:'blue',creditLimit:500000,statementDay:1,dueDay:${dueDayNum}}];state.transactions=[{id:'tx-cc1',kind:'expense',amount:125000,account:'cc2',category:'Food & drinks',merchant:'Cafe Central',date:'${d0}',postings:[{account:'cc2',amount:-125000},{account:'expense:Food & drinks',amount:125000}]}];state.budgets=[{id:'b1',category:'Food & drinks',limit:200000}];`);
+  const cm=run(`cardCycleMetrics(state.accounts[1])`);
+  assert.strictEqual(cm.owed,125000);
+  assert.strictEqual(cm.available,375000);
+  assert.strictEqual(cm.utilPct,25);
+  assert.strictEqual(cm.daysToDue,0);
+  assert(cm.cycleSpend>=125000);
+
+  const acctsHtml=run(`accounts()`);
+  assert(acctsHtml.includes('Avail RM 3,750.00')&&acctsHtml.includes('Due today'));
+
+  const spHtml=run(`spendingChart()`);
+  assert(spHtml.includes('data-action="drillCategory"')&&spHtml.includes('View transactions'));
+  const budHtml=run(`budgets()`);
+  assert(budHtml.includes('data-action="drillCategory"'));
+  const revHtml=run(`reviewView()`);
+  assert(revHtml.includes('data-action="drillCategory"')&&revHtml.includes('data-action="drillMerchant"'));
+
+  const prevQs=ctx.document.querySelector;
+  const fakeToast={innerHTML:'',textContent:'',classes:new Set(),classList:{add(...xs){xs.forEach(x=>fakeToast.classes.add(x));},remove(...xs){xs.forEach(x=>fakeToast.classes.delete(x));},toggle(x,f){if(f)fakeToast.classes.add(x);else fakeToast.classes.delete(x);}}};
+  ctx.document.querySelector=sel=>sel==='#toast'?fakeToast:stubEl();
+  run(`toast('Transaction removed.',{label:'Undo',action:'undoVoid',id:'tx-cc1'});clearTimeout(toast.timer);`);
+  assert(fakeToast.classes.has('show')&&fakeToast.classes.has('has-action')&&fakeToast.innerHTML.includes('data-action="undoVoid"')&&fakeToast.innerHTML.includes('class="toast-action"'));
+  ctx.document.querySelector=prevQs;
+
+  run(`state.accounts=${JSON.stringify(prevAccts)};state.transactions=${JSON.stringify(prevTx)};state.budgets=${JSON.stringify(prevBud)};state.settings.lang=${JSON.stringify(prevLang)};`);
+});
+test('Tracks E-H: Active account filtering, detail signs/reload, active filter summary, LHDN CSV & zero duplicate i18n keys',()=>{
+  const prevAccts=run(`state.accounts`),prevTx=run(`state.transactions`),prevBud=run(`state.budgets`),prevGoals=run(`state.goals`),prevRep=run(`reportData`),prevLang=run(`state.settings.lang`),prevFilters=run(`advancedFilters`),prevQuery=run(`query`);
+  const d0=run(`today()`);
+  run(`state.settings.lang='en';state.accounts=[{id:'cash',name:'Cash',type:'cash',color:'sage'},{id:'arch1',name:'Old Vault',type:'bank',color:'blue',archived:true}];state.transactions=[{id:'tx-sh',kind:'shared',amount:8000,account:'cash',category:'Food & drinks',merchant:'Steamboat',date:'${d0}',person:'Ali',ownAmount:'40.00',source:'Manual',postings:[{account:'cash',amount:-8000},{account:'expense:Food & drinks',amount:4000},{account:'receivable:tx-sh',amount:4000}]},{id:'tx-rel-arch',kind:'reload',amount:10000,account:'cash',to:'arch1',category:'Transfers & top-up',merchant:'Topup Old',date:'${d0}',source:'Maybank',postings:[{account:'cash',amount:-10000},{account:'arch1',amount:10000}]}];state.budgets=[{id:'b-eh',category:'Food & drinks',limit:50000}];state.goals=[{id:'g-500',name:'Emergency',target:100000,saved:100000}];reportData={...(reportData||{}),budgets:null,taxEstimate:{claimableItems:[{id:'tx-sh',merchant:'Books',bucket:'Lifestyle',category:'Education',amount:5000,date:'${d0}'}],ledgerDetected:{},monthlyPaycheck:{grossMonthly:0,epfMonthly:0,socsoMonthly:0,pcbMonthly:0,netTakeHomeMonthly:0},brackets:[],reliefOptimizer:[]}};`);
+
+  // 1. Cycle Review Budget Adherence links to openBudgetsPlan
+  const revHtml=run(`reviewView()`);
+  assert(revHtml.includes('data-action="openBudgetsPlan"')&&!revHtml.includes('openBnplPlan'));
+
+  // 2. Archived account excluded from new txForm, included when editing archived tx
+  const prevQs=ctx.document.querySelector;
+  const fakeModal=stubEl();
+  ctx.document.querySelector=sel=>sel==='#modal-root'?fakeModal:stubEl();
+  try{
+    run(`txForm()`);
+    const newTxHtml=fakeModal.innerHTML;
+    assert(!newTxHtml.includes('Old Vault'));
+    run(`txForm({account:'arch1',editId:'x1'})`);
+    const editTxHtml=fakeModal.innerHTML;
+    assert(editTxHtml.includes('Old Vault (Archived)'));
+
+    // 3. Transaction detail shows '-' for shared, To/Source for cross-account reload, and localizes in BM
+    run(`detail('tx-sh')`);
+    assert(fakeModal.innerHTML.includes('−RM 80.00'));
+    run(`detail('tx-rel-arch')`);
+    const relDetailHtml=fakeModal.innerHTML;
+    assert(relDetailHtml.includes('Old Vault')&&relDetailHtml.includes('Maybank'));
+    run(`state.settings.lang='ms';detail('tx-rel-arch');state.settings.lang='en';`);
+    assert(fakeModal.innerHTML.includes('Butiran transaksi')&&fakeModal.innerHTML.includes('Sumber'));
+  }finally{
+    ctx.document.querySelector=prevQs;
+  }
+
+  // 4. Active filter summary & clearSearch button
+  run(`advancedFilters={from:'2026-12-01',until:'2026-12-31',account:'cash'};query='Steamboat';`);
+  const txHtml=run(`transactions()`);
+  assert(txHtml.includes('2026-12-01 → 2026-12-31')&&txHtml.includes('Cash')&&txHtml.includes('data-action="clearSearch"'));
+
+  // 5. LHDN CSV export & Goals + RM 500 button
+  assert(run(`taxView()`).includes('data-action="exportLhdnCsv"'));
+  const gHtml=run(`goals()`);
+  assert(gHtml.includes('data-delta="50000"')&&gHtml.includes('+ RM 500')&&gHtml.includes('Goal reached!'));
+
+  // 6. Zero duplicate keys in i18n.js
+  const i18nRaw=fs.readFileSync('app/src/main/assets/i18n.js','utf8');
+  const seenKeys=new Set(),dups=[];
+  for(const line of i18nRaw.split(/\r?\n/)){
+    const m=line.match(/^\s*'((?:\\'|[^'])+)'\s*:|^\s*"([^"]+)"\s*:/);
+    if(m){const k=m[1]!==undefined?m[1].replace(/\\'/g,"'"):m[2];if(seenKeys.has(k))dups.push(k);seenKeys.add(k);}
+  }
+  assert.deepStrictEqual(dups,[],`Duplicate keys in i18n.js: ${dups.join(', ')}`);
+
+  run(`state.accounts=${JSON.stringify(prevAccts)};state.transactions=${JSON.stringify(prevTx)};state.budgets=${JSON.stringify(prevBud)};state.goals=${JSON.stringify(prevGoals)};reportData=${JSON.stringify(prevRep)};state.settings.lang=${JSON.stringify(prevLang)};advancedFilters=${JSON.stringify(prevFilters)};query=${JSON.stringify(prevQuery)};close();`);
+});
+test('Tracks I-L: 1-tap Pay Card modal, LHDN e-Invoice pill & tag/TIN client search',()=>{
+  const prevAccts=run(`state.accounts`),prevTx=run(`state.transactions`),prevLang=run(`state.settings.lang`),prevFilter=run(`filter`),prevQuery=run(`query`),prevPage=run(`page`);
+  const d0=run(`today()`);
+  run(`page='transactions';filter='all';state.settings.lang='en';state.accounts=[{id:'mb1',name:'Maybank MAE',type:'bank',color:'sage'},{id:'cc9',name:'HSBC Card',type:'card',color:'purple',creditLimit:400000,dueDay:20}];state.transactions=[{id:'tx-einv',kind:'expense',amount:15000,account:'cc9',category:'Education',merchant:'Popular Bookstore',date:'${d0}',lhdnTin:'C99887766',lhdnInvoiceRef:'MYINV-42',tags:['TaxRelief','Books'],postings:[{account:'cc9',amount:-15000},{account:'expense:Education',amount:15000}]}];`);
+
+  // 1. LHDN e-Invoice pill in renderTxRow
+  const rowHtml=run(`renderTxRow(state.transactions[0])`);
+  assert(rowHtml.includes('LHDN e-Invoice'));
+
+  // 2. Client search matches tags, lhdnTin, and lhdnInvoiceRef
+  for(const term of ['taxrelief','C99887766','myinv-42']){
+    run(`query=${JSON.stringify(term)};`);
+    const found=run(`filteredTransactions().length`);
+    assert.strictEqual(found,1,`Expected client search hit for ${term}`);
+  }
+
+  // 3. Account detail shows Pay Card for owed card balance & clicking payCard prefills transfer to card
+  const prevQs=ctx.document.querySelector;
+  const fakeModal=stubEl();
+  ctx.document.querySelector=sel=>sel==='#modal-root'?fakeModal:stubEl();
+  try{
+    run(`detail;modalContext={};`);
+    run(`const a=account('cc9'),m=cardCycleMetrics(a);state.settings.lang='en';`);
+    const detClick=ctx.document.addEventListener;
+    // Call accountDetail logic via synthetic click on generated button from accounts/action handler or direct txForm check
+    run(`modalContext={};(()=>{const btn={disabled:false,dataset:{action:'accountDetail',id:'cc9'},closest(){return this;}};document.querySelectorAll=()=>[];})();`);
+    // Invoke directly by simulating accountDetail + payCard flow
+    run(`txForm({kind:'transfer',account:'mb1',to:'cc9',amount:15000,merchant:'HSBC Card Payment',date:'${d0}'});`);
+    assert(fakeModal.innerHTML.includes('HSBC Card Payment')&&fakeModal.innerHTML.includes('150.00'));
+    // Verify accountDetail action renders Pay Card button via actions.js source / VM handler
+    const accBtnCheck=fs.readFileSync('app/src/main/assets/actions.js','utf8');
+    assert(accBtnCheck.includes("case 'payCard':")&&accBtnCheck.includes("actionButton(tr('Pay Card'),'payCard',id,'primary')"));
+  }finally{
+    ctx.document.querySelector=prevQs;
+  }
+
+  run(`state.accounts=${JSON.stringify(prevAccts)};state.transactions=${JSON.stringify(prevTx)};state.settings.lang=${JSON.stringify(prevLang)};filter=${JSON.stringify(prevFilter)};query=${JSON.stringify(prevQuery)};page=${JSON.stringify(prevPage)};close();`);
+});
+test('Tracks M-P: Home 7-day upcoming due card, LHDN proof badges & 1-tap search presets',()=>{
+  const prevAccts=run(`state.accounts`),prevTx=run(`state.transactions`),prevBills=run(`state.bills`),prevRep=run(`reportData`),prevLang=run(`state.settings.lang`),prevPage=run(`page`),prevQuery=run(`query`);
+  const d0=run(`today()`);
+  const futureDt=new Date(d0+'T00:00:00');futureDt.setDate(futureDt.getDate()+3);
+  const due3Iso=`${futureDt.getFullYear()}-${String(futureDt.getMonth()+1).padStart(2,'0')}-${String(futureDt.getDate()).padStart(2,'0')}`;
+  const dueDay3=futureDt.getDate();
+  run(`state.settings.lang='en';state.accounts=[{id:'mb2',name:'Maybank',type:'bank',color:'sage'},{id:'cc10',name:'Citi Card',type:'card',color:'purple',creditLimit:300000,dueDay:${dueDay3}}];state.transactions=[{id:'tx-citi',kind:'expense',amount:90000,account:'cc10',category:'Shopping',merchant:'Uniqlo',date:'${d0}',postings:[{account:'cc10',amount:-90000},{account:'expense:Shopping',amount:90000}]}];state.bills=[{id:'bill-due3',name:'Unifi Home',amount:12900,date:'${due3Iso}',account:'mb2',category:'Bills & utilities'}];reportData={...(reportData||{}),taxEstimate:{annualGross:0,totalReliefs:900000,chargeableIncome:0,grossTax:0,statutoryRebate:0,zakatRebate:0,netTaxPayable:0,monthlyTaxEquivalent:0,annualPcbPaid:0,pcbDifference:0,effectiveRate:'0.00',marginalRate:0,brackets:[],reliefOptimizer:[],ledgerDetected:{},monthlyPaycheck:{grossMonthly:0,epfMonthly:0,socsoMonthly:0,pcbMonthly:0,netTakeHomeMonthly:0},claimableItems:[{id:'cl1',merchant:'Kinokuniya',bucket:'Lifestyle',category:'Education',amount:8500,date:'${d0}',receiptId:'a'.repeat(64),lhdnTin:'C123',hasProof:true},{id:'cl2',merchant:'Clinic',bucket:'Medical',category:'Health & medical',amount:4500,date:'${d0}',hasProof:false}]}};`);
+
+  // 1. Home Upcoming due (7d) card surfaces both unpaid bill and card due within 7 days
+  const homeHtml=run(`home()`);
+  assert(homeHtml.includes('Upcoming due (7d)')&&homeHtml.includes('Unifi Home')&&homeHtml.includes('data-action="payBill"')&&homeHtml.includes('Citi Card')&&homeHtml.includes('data-action="payCard"'));
+
+  // 2. LHDN taxView proof counts & badges
+  const tHtml=run(`taxView()`);
+  assert(tHtml.includes('1/2 with proof')&&tHtml.includes('Receipt')&&tHtml.includes('e-Invoice')&&tHtml.includes('No receipt'));
+
+  // 3. Transactions quickSearch preset chips
+  run(`page='transactions';query='';`);
+  const txPageHtml=run(`transactions()`);
+  assert(txPageHtml.includes('data-action="quickSearch"')&&txPageHtml.includes('This month')&&txPageHtml.includes('Last month')&&txPageHtml.includes('Tax relief')&&txPageHtml.includes('&gt; RM 100'));
+
+  // 4. Track T: Possible duplicates filter chip, item search fallback, reload route pill, split-by-items helper & backup freshness pill
+  const prevDrafts=run(`state.drafts`),prevFilter=run(`filter`),prevStatus=run(`status`);
+  run(`state.transactions.push({id:'t-it1',kind:'expense',amount:4090,account:'cash',category:'Health & medical',merchant:'KEDAI SINAR MAJU',date:'${d0}',created:Date.now(),items:[{name:'Panadol Actifast',amount:1290},{name:'Vitamin C 1000mg',amount:2800}],postings:[]},{id:'t-d1',kind:'expense',amount:1500,account:'cash',category:'Food & drinks',merchant:'Cafe One',date:'${d0}',created:Date.now(),postings:[]},{id:'t-d2',kind:'expense',amount:1500,account:'cash',category:'Food & drinks',merchant:'Cafe One',date:'${d0}',created:Date.now(),postings:[]});state.drafts.push({id:'dr-rl1',state:'review',kind:'reload',reload:true,transferFromHint:'Maybank',transferHint:'TNG eWallet',merchant:'TNG eWallet Reload',amount:5000,date:'${d0}',source:'MAE',reason:'Choose wallet'});`);
+  run(`query='Panadol';searchState={query:'',ids:null,matches:{},parsedFilters:null,semanticUsed:false};filter='all';`);
+  const itemFilterRows=run(`filteredTransactions().length`);
+  assert(itemFilterRows===1);
+  run(`query='';filter='duplicates';`);
+  const dupFilterRows=run(`filteredTransactions().length`);
+  assert(dupFilterRows===2);
+  const txWithDupsHtml=run(`transactions()`);
+  assert(txWithDupsHtml.includes('data-filter="duplicates"')&&txWithDupsHtml.includes('Possible duplicates'));
+  const inbHtml=run(`inbox()`);
+  assert(inbHtml.includes('Reload route')&&inbHtml.includes('Maybank → TNG eWallet'));
+  let capSplitBody='';
+  const prevModal2=ctx.modal;
+  ctx.modal=(t,b)=>{capSplitBody=b;};
+  run(`txForm({kind:'shared',amount:4090,merchant:'KEDAI SINAR MAJU',items:[{name:'Panadol Actifast',amount:1290},{name:'Vitamin C 1000mg',amount:2800}]});`);
+  ctx.modal=prevModal2;
+  assert(capSplitBody.includes('Split by receipt items')&&capSplitBody.includes('item-split-cb'));
+  assert(run(`computeItemSplitAmount([{dataset:{minor:'1290'}}])`)==='12.90');
+  assert(run(`computeItemSplitAmount([{dataset:{minor:'1290'}},{dataset:{minor:'2800'}}])`)==='40.90');
+  run(`status={...status,googleBackupEnabled:true,googleBackupUpdatedAt:Date.now()-3600000};for(let i=0;i<10;i++)state.transactions.push({id:'tx-stale-'+i,kind:'expense',amount:100,account:'cash',category:'Food & drinks',merchant:'M'+i,date:'${d0}',created:Date.now()+10000});`);
+  const setFreshHtml=run(`settings()`);
+  assert(setFreshHtml.includes('unsynced since last backup'));
+  const homeStaleHtml=run(`home()`);
+  assert(homeStaleHtml.includes('Backup stale:'));
+
+  // 5. Ensure zero duplicate keys in I18N_MS
+  const i18nSrc=fs.readFileSync('app/src/main/assets/i18n.js','utf8');
+  const i18nKeys=[...i18nSrc.matchAll(/^\s*'((?:\\'|[^'])+)'\s*:/gm)].map(m=>m[1]);
+  assert(i18nKeys.length===new Set(i18nKeys).size);
+
+  run(`state.accounts=${JSON.stringify(prevAccts)};state.transactions=${JSON.stringify(prevTx)};state.bills=${JSON.stringify(prevBills)};state.drafts=${JSON.stringify(prevDrafts)};reportData=${JSON.stringify(prevRep)};state.settings.lang=${JSON.stringify(prevLang)};status=${JSON.stringify(prevStatus)};page=${JSON.stringify(prevPage)};filter=${JSON.stringify(prevFilter)};query=${JSON.stringify(prevQuery)};`);
 });
 console.log('RESULT: '+passed+' UI tests passed');

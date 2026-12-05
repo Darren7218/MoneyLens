@@ -3,14 +3,15 @@ package app.moneylens;
 import org.json.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.*;
 
 /** Pure Android-free widget layout tier selector and summary view-model. */
 public final class WidgetModel {
   public static String selectSizeTier(int widthDp, int heightDp) {
     if (heightDp > 0 && heightDp < 105) return "compact";
-    if (widthDp > 0 && widthDp < 240) return "medium";
-    if (heightDp >= 225) return "large";
+    if (widthDp > 0 && widthDp < 220) return "medium";
+    if (heightDp >= 175) return "large";
     return "wide";
   }
 
@@ -80,8 +81,9 @@ public final class WidgetModel {
         out.put("statusLine", (ms ? "Mod privasi aktif" : "Privacy mode · Amounts hidden"));
       }
 
-      // Upcoming unpaid bill or open split receivable
+      // Upcoming unpaid bill, credit card due date, or open split receivable
       String nextDue = "", nextName = "";
+      boolean nextIsCard = false;
       JSONArray bills = s.optJSONArray("bills");
       if (bills != null) {
         for (int i = 0; i < bills.length(); i++) {
@@ -91,12 +93,34 @@ public final class WidgetModel {
           if (!d.isEmpty() && (nextDue.isEmpty() || d.compareTo(nextDue) < 0)) {
             nextDue = d;
             nextName = b.optString("name", "Bill");
+            nextIsCard = false;
+          }
+        }
+      }
+      JSONArray accounts = s.optJSONArray("accounts");
+      if (accounts != null) {
+        YearMonth ymNow = YearMonth.from(on);
+        for (int i = 0; i < accounts.length(); i++) {
+          JSONObject a = accounts.getJSONObject(i);
+          if (a.optBoolean("archived") || !"card".equals(a.optString("type"))) continue;
+          int dueDay = a.optInt("dueDay", 0);
+          if (dueDay < 1 || dueDay > 31) continue;
+          String aid = a.optString("id", "");
+          if (aid.isEmpty() || Finance.balance(s, aid, "9999-12-31") >= 0L) continue;
+          LocalDate cardDue = Finance.anchored(ymNow, dueDay);
+          if (cardDue.isBefore(on)) cardDue = Finance.anchored(ymNow.plusMonths(1), dueDay);
+          String d = cardDue.toString();
+          if (nextDue.isEmpty() || d.compareTo(nextDue) < 0) {
+            nextDue = d;
+            nextName = a.optString("name", "Card");
+            nextIsCard = true;
           }
         }
       }
       if (!nextDue.isEmpty()) {
         String datePart = nextDue.length() >= 10 ? nextDue.substring(5) : nextDue;
-        out.put("dueText", (ms ? "Bil: " : "Next: ") + shortText(nextName, 14) + " (" + datePart + ")");
+        String prefix = nextIsCard ? (ms ? "Kad: " : "Card: ") : (ms ? "Bil: " : "Next: ");
+        out.put("dueText", prefix + shortText(nextName, 14) + " (" + datePart + ")");
       } else {
         JSONObject sh = r.optJSONObject("sharedSummary");
         long owed = sh != null ? sh.optLong("totalOwed", 0L) : 0L;
@@ -176,7 +200,7 @@ public final class WidgetModel {
           String merch = shortText(t.optString("merchant", t.optString("category", "Transaction")), 18);
           String amtStr;
           if (!showAmounts) amtStr = "•••";
-          else if ("transfer".equals(kind)) amtStr = rm(amt);
+          else if ("transfer".equals(kind) || "reload".equals(kind)) amtStr = rm(amt);
           else if ("income".equals(kind) || "refund".equals(kind) || "reimbursement".equals(kind)) amtStr = signedRm(amt);
           else amtStr = signedRm(-amt);
           String dt = t.optString("date", "");

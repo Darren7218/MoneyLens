@@ -27,10 +27,23 @@ foreach ($cls in 'app.moneylens.CoreTests', 'app.moneylens.ExtendedTests') {
   if ($LASTEXITCODE -ne 0) { Write-Host "FAIL: $cls" -ForegroundColor Red; exit 1 }
 }
 
+$fixtureLines = & java -cp "$out;$jsonJar" app.moneylens.PreviewFixture
+if ($LASTEXITCODE -ne 0) { Write-Host 'FAIL: PreviewFixture generation' -ForegroundColor Red; exit 1 }
+[System.IO.File]::WriteAllText((Join-Path $PWD 'build\preview-fixture.json'), ($fixtureLines -join "`n"), [System.Text.UTF8Encoding]::new($false))
+
 foreach ($js in 'app\src\main\assets\i18n.js', 'app\src\main\assets\format.js', 'app\src\main\assets\views\home.js', 'app\src\main\assets\views\plan.js', 'app\src\main\assets\views\transactions.js', 'app\src\main\assets\views\settings.js', 'app\src\main\assets\actions.js', 'app\src\main\assets\app.js') {
   & node -c $js
   if ($LASTEXITCODE -ne 0) { Write-Host "FAIL: syntax error in $js" -ForegroundColor Red; exit 1 }
 }
+& node tests\ui-tests.cjs
+if ($LASTEXITCODE -ne 0) { Write-Host 'FAIL: ui-tests.cjs' -ForegroundColor Red; exit 1 }
 & node tests\ui.test.js
 if ($LASTEXITCODE -ne 0) { Write-Host 'FAIL: UI tests' -ForegroundColor Red; exit 1 }
+if (Get-Command 'msedge.exe' -ErrorAction SilentlyContinue) {
+  & node tests\responsive-tests.cjs
+  if ($LASTEXITCODE -ne 0) { Write-Host 'FAIL: responsive-tests.cjs' -ForegroundColor Red; exit 1 }
+} elseif (Test-Path 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe') {
+  & node tests\responsive-tests.cjs
+  if ($LASTEXITCODE -ne 0) { Write-Host 'FAIL: responsive-tests.cjs' -ForegroundColor Red; exit 1 }
+}
 Write-Host 'ALL TESTS PASSED' -ForegroundColor Green

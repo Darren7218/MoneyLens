@@ -253,8 +253,9 @@ public final class Finance {
   JSONArray budgetRows=new JSONArray(),rawBudgets=s.optJSONArray("budgets");
   int under=0,over=0;
   if(rawBudgets!=null){
+   LocalDate budgetRef=on.isBefore(from)?from:(!on.isBefore(until)?until.minusDays(1):on);
    for(int i=0;i<rawBudgets.length();i++){
-    JSONObject row=budget(s,rawBudgets.getJSONObject(i),from);
+    JSONObject row=budget(s,rawBudgets.getJSONObject(i),budgetRef);
     budgetRows.put(row);
     if(row.getLong("remaining")<0)over++;else under++;
    }
@@ -420,6 +421,7 @@ public final class Finance {
   String yearPrefix=String.valueOf(year);
   long[] acc=new long[9]; // 0=med,1=lifestyle,2=sports,3=edu,4=lifeIns,5=medIns,6=sspnPrs,7=zakat,8=pcb
   JSONArray tx=s.getJSONArray("transactions"),claimableItems=new JSONArray();
+  List<JSONObject> claimList=new ArrayList<>();
   Map<String,Long> linkedRefunds=new HashMap<>();
   for(int i=0;i<tx.length();i++){
    JSONObject t=tx.getJSONObject(i);
@@ -437,15 +439,27 @@ public final class Finance {
     long remAmt=Math.max(0L,origAmt-refunded);
     if(remAmt==0L)continue;
     String bucket=applyTaxBuckets(t,remAmt,acc);
-    if(!bucket.isEmpty()&&claimableItems.length()<50){
-     JSONObject ci=new JSONObject().put("id",t.optString("id")).put("date",t.optString("date")).put("merchant",t.optString("merchant",t.optString("category",""))).put("category",t.optString("category","")).put("subcategory",t.optString("subcategory","")).put("bucket",bucket).put("amount",remAmt);
+    if(!bucket.isEmpty()){
+     String recId=t.optString("receiptId","");
+     String tin=t.optString("lhdnTin","");
+     String invRef=t.optString("lhdnInvoiceRef","");
+     boolean hasProof=!recId.isEmpty()||!tin.isEmpty()||!invRef.isEmpty();
+     JSONObject ci=new JSONObject().put("id",t.optString("id")).put("date",t.optString("date")).put("merchant",t.optString("merchant",t.optString("category",""))).put("category",t.optString("category","")).put("subcategory",t.optString("subcategory","")).put("bucket",bucket).put("amount",remAmt).put("hasProof",hasProof);
+     if(!recId.isEmpty())ci.put("receiptId",recId);
+     if(!tin.isEmpty())ci.put("lhdnTin",tin);
+     if(!invRef.isEmpty())ci.put("lhdnInvoiceRef",invRef);
      if(refunded>0L)ci.put("originalAmount",origAmt).put("refundedAmount",Math.min(origAmt,refunded));
-     claimableItems.put(ci);
+     claimList.add(ci);
     }
    }else if("refund".equals(kind)&&t.optString("originalId","").isEmpty()){
     applyTaxBuckets(t,-t.getLong("amount"),acc);
    }
   }
+  claimList.sort((x,y)->{
+   int dc=y.optString("date","").compareTo(x.optString("date",""));
+   return dc!=0?dc:y.optString("id","").compareTo(x.optString("id",""));
+  });
+  for(int i=0;i<Math.min(250,claimList.size());i++)claimableItems.put(claimList.get(i));
   for(int i=0;i<acc.length;i++)acc[i]=Math.max(0L,acc[i]);
   long ledMedical=acc[0],ledLifestyle=acc[1],ledSports=acc[2],ledEducation=acc[3],ledLifeIns=acc[4],ledMedIns=acc[5],ledSspnPrs=acc[6],ledZakat=acc[7],ledPcb=acc[8];
   double baseMonthly=prof.optDouble("monthlyBaseSalary",0);
@@ -754,11 +768,14 @@ public final class Finance {
    }
   }
   if(draft.optString("account").isEmpty()&&accounts!=null){
-   String matchedAcct=matchAccountByName(accounts,sourceLabel,pkg);
+   String cardHint=draft.optString("cardHint","");
+   String prefType="credit".equals(cardHint)?"card":"debit".equals(cardHint)?"bank":"";
+   String matchedAcct=matchAccountByName(accounts,sourceLabel,pkg,"",prefType);
    if(!matchedAcct.isEmpty())draft.put("account",matchedAcct);
   }
+  boolean keepReloadCat=draft.optBoolean("reload")||"reload".equals(draft.optString("kind"));
   String curCat=draft.optString("category","");
-  if(curCat.isEmpty()||curCat.equals("Other")||curCat.equals("Miscellaneous")){
+  if(!keepReloadCat&&(curCat.isEmpty()||curCat.equals("Other")||curCat.equals("Miscellaneous"))){
    String[] cs=PaymentParser.classify(merchant,sourceLabel+" "+pkg,draft.optString("note",""));
    draft.put("category",cs[0]);
    if(draft.optString("subcategory").isEmpty()&&!cs[1].isEmpty())draft.put("subcategory",cs[1]);
@@ -785,7 +802,7 @@ public final class Finance {
   if(exactMatch!=null){
    String c=exactMatch.optString("category","Miscellaneous");
    if((c.equals("Miscellaneous")||c.equals("Other"))&&merchantMatch!=null)c=merchantMatch.optString("category",c);
-   if((!c.equals("Other")&&!c.equals("Miscellaneous"))||draftUncat){
+   if(!keepReloadCat&&((!c.equals("Other")&&!c.equals("Miscellaneous"))||draftUncat)){
     draft.put("category",c);
     if(!exactMatch.optString("subcategory").isEmpty())draft.put("subcategory",exactMatch.getString("subcategory"));
    }
@@ -794,7 +811,7 @@ public final class Finance {
    if(!exactMatch.optString("note").isEmpty()&&draft.optString("note").isEmpty())draft.put("note",exactMatch.getString("note"));
   }else if(merchantMatch!=null){
    String mc=merchantMatch.optString("category","Miscellaneous");
-   if((!mc.equals("Other")&&!mc.equals("Miscellaneous"))||draftUncat){
+   if(!keepReloadCat&&((!mc.equals("Other")&&!mc.equals("Miscellaneous"))||draftUncat)){
     draft.put("category",mc);
     if(!merchantMatch.optString("subcategory").isEmpty())draft.put("subcategory",merchantMatch.getString("subcategory"));
    }
@@ -805,7 +822,7 @@ public final class Finance {
    draft.put("historyMatch","none").put("needsNote",true);
   }
   String postHistCat=draft.optString("category","");
-  if("none".equals(draft.optString("historyMatch"))||"Miscellaneous".equals(postHistCat)||"Other".equals(postHistCat)){
+  if(!keepReloadCat&&("none".equals(draft.optString("historyMatch"))||"Miscellaneous".equals(postHistCat)||"Other".equals(postHistCat))){
    String[] adapted=PersonalAdapter.predict(s,merchant,draft.optString("canonicalMerchant",""));
    if(adapted!=null&&!adapted[0].isEmpty()){
     draft.put("category",adapted[0]);
@@ -814,7 +831,7 @@ public final class Finance {
    }
   }
   JSONArray rules=s.getJSONArray("rules");List<JSONObject> sorted=new ArrayList<>();for(int i=0;i<rules.length();i++)sorted.add(rules.getJSONObject(i));sorted.sort((a,b)->Integer.compare(b.optInt("priority"),a.optInt("priority")));
-  for(JSONObject rule:sorted){if(!rule.optBoolean("enabled",true))continue;String needle=rule.optString("match").toLowerCase(Locale.ROOT),source=rule.optString("source");if(!needle.isEmpty()&&merchantLow.contains(needle)&&(source.isEmpty()||source.equals(pkg))){draft.put("category",rule.getString("category"));if(!rule.optString("subcategory").isEmpty())draft.put("subcategory",rule.getString("subcategory"));if(!rule.optString("account").isEmpty())draft.put("account",rule.getString("account"));draft.put("ruleId",rule.getString("id"));if(!draft.optString("historyMatch").equals("exact"))draft.put("historyMatch","rule");break;}}
+  for(JSONObject rule:sorted){if(!rule.optBoolean("enabled",true))continue;String needle=rule.optString("match").toLowerCase(Locale.ROOT),source=rule.optString("source");if(!needle.isEmpty()&&merchantLow.contains(needle)&&(source.isEmpty()||source.equals(pkg))){if(!keepReloadCat){draft.put("category",rule.getString("category"));if(!rule.optString("subcategory").isEmpty())draft.put("subcategory",rule.getString("subcategory"));}if(!rule.optString("account").isEmpty())draft.put("account",rule.getString("account"));draft.put("ruleId",rule.getString("id"));if(!draft.optString("historyMatch").equals("exact"))draft.put("historyMatch","rule");break;}}
   if(draft.optString("account").isEmpty()&&!sourceHistAccount.isEmpty())draft.put("account",sourceHistAccount);
   return draft;
  }
@@ -823,15 +840,20 @@ public final class Finance {
   for(int i=0;i<accounts.length();i++)if(id.equals(accounts.getJSONObject(i).optString("id")))return true;
   return false;
  }
- public static String matchAccountByName(JSONArray accounts,String label,String pkg)throws JSONException{return matchAccountByName(accounts,label,pkg,"");}
- public static String matchAccountByName(JSONArray accounts,String label,String pkg,String excludeId)throws JSONException{
+ public static String matchAccountByName(JSONArray accounts,String label,String pkg)throws JSONException{return matchAccountByName(accounts,label,pkg,"","");}
+ public static String matchAccountByName(JSONArray accounts,String label,String pkg,String excludeId)throws JSONException{return matchAccountByName(accounts,label,pkg,excludeId,"");}
+ public static String matchAccountByName(JSONArray accounts,String label,String pkg,String excludeId,String preferredType)throws JSONException{
   if(accounts==null)return "";
   String hay=(String.valueOf(label)+" "+String.valueOf(pkg)).toLowerCase(Locale.ROOT);
-  String bestId="";int bestLen=0;
+  String pref=preferredType==null?"":preferredType.trim().toLowerCase(Locale.ROOT);
+  String bestId="";int bestScore=0;
   for(int i=0;i<accounts.length();i++){
    JSONObject a=accounts.getJSONObject(i);String name=a.optString("name","").toLowerCase(Locale.ROOT).trim();
    if(name.isEmpty()||a.optString("id").equals(excludeId))continue;
-   if(hay.contains(name)&&name.length()>bestLen){bestId=a.getString("id");bestLen=name.length();}
+   if(hay.contains(name)){
+    int score=name.length()*10+(pref.isEmpty()?0:(pref.equals(a.optString("type",""))?50:0));
+    if(score>bestScore){bestId=a.getString("id");bestScore=score;}
+   }
   }
   if(!bestId.isEmpty())return bestId;
   String[][] aliases={
@@ -873,10 +895,21 @@ public final class Finance {
    boolean srcHas=false;
    for(String k:group)if(hay.contains(k)){srcHas=true;break;}
    if(!srcHas)continue;
+   String aliasBest="";int aliasScore=-1;
    for(int i=0;i<accounts.length();i++){
     JSONObject a=accounts.getJSONObject(i);String name=a.optString("name","").toLowerCase(Locale.ROOT).trim();
     if(name.isEmpty()||a.optString("id").equals(excludeId))continue;
-    for(String k:group)if(name.contains(k))return a.getString("id");
+    for(String k:group)if(name.contains(k)){
+     int sc=k.length()+(pref.isEmpty()?0:(pref.equals(a.optString("type",""))?100:0));
+     if(sc>aliasScore){aliasScore=sc;aliasBest=a.getString("id");}
+    }
+   }
+   if(!aliasBest.isEmpty())return aliasBest;
+  }
+  if(!pref.isEmpty()){
+   for(int i=0;i<accounts.length();i++){
+    JSONObject a=accounts.getJSONObject(i);
+    if(!a.optString("id").equals(excludeId)&&pref.equals(a.optString("type","")))return a.getString("id");
    }
   }
   return "";
@@ -1125,7 +1158,7 @@ public final class Finance {
   if(accts!=null){
    for(int i=0;i<accts.length();i++){
     JSONObject a=accts.getJSONObject(i);
-    if(!a.optBoolean("balanceVerified"))unverified++;
+    if(!a.optBoolean("archived")&&!a.optBoolean("balanceVerified"))unverified++;
     netBal+=balance(st,a.getString("id"),"9999-12-31");
    }
   }
@@ -1191,7 +1224,7 @@ public final class Finance {
   if(drafts!=null)for(int i=0;i<drafts.length();i++)if("review".equals(drafts.getJSONObject(i).optString("state")))pending++;
   int uncatPct=recentExp>0?Math.round(uncat*100f/recentExp):0;
   int unverified=stats.getInt("unverifiedAccounts");
-  long backupMs=Math.max(meta==null?0L:meta.optLong("backupSuccess",0L),meta==null?0L:meta.optLong("lastSnapshotAt",0L));
+  long backupMs=Math.max(Math.max(meta==null?0L:meta.optLong("backupSuccess",0L),meta==null?0L:meta.optLong("lastSnapshotAt",0L)),Math.max(meta==null?0L:meta.optLong("googleBackupUpdatedAt",0L),meta==null?0L:meta.optLong("driveSyncAt",0L)));
   long backupAgeHours=backupMs>0?Math.max(0L,(nowMs-backupMs)/3600000L):-1L;
   boolean appLock=st.optJSONObject("settings")!=null&&st.getJSONObject("settings").optBoolean("appLock",false);
   int pInt=ledgerValid?25:0;
@@ -1404,7 +1437,7 @@ public final class Finance {
   boolean dismissed=settings!=null&&settings.optBoolean("backupNudgeDismissed",false);
   long snoozeUntil=settings!=null?settings.optLong("backupNudgeSnoozeUntil",0L):0L;
   boolean snoozed=snoozeUntil>nowMs;
-  long backupMs=Math.max(meta==null?0L:meta.optLong("backupSuccess",0L),meta==null?0L:meta.optLong("lastSnapshotAt",0L));
+  long backupMs=Math.max(Math.max(meta==null?0L:meta.optLong("backupSuccess",0L),meta==null?0L:meta.optLong("lastSnapshotAt",0L)),Math.max(meta==null?0L:meta.optLong("googleBackupUpdatedAt",0L),meta==null?0L:meta.optLong("driveSyncAt",0L)));
   long staleMs=14L*86400000L;
   boolean needsBackup=backupMs<=0L||(nowMs-backupMs)>staleMs;
   long daysSinceBackup=backupMs>0L?Math.max(0L,(nowMs-backupMs)/86400000L):-1L;
@@ -1462,7 +1495,7 @@ public final class Finance {
   String semLow=pq.semanticText.toLowerCase(Locale.ROOT).trim();
   if(!semLow.isEmpty()){
    for(String tk:semLow.split("\\s+")){
-    if(tk.length()>=2||(!tk.isEmpty()&&tk.charAt(0)>=0x3400))semTokens.add(tk);
+    if(tk.length()>=3||(!tk.isEmpty()&&tk.charAt(0)>=0x3400))semTokens.add(tk);
    }
   }
 
@@ -1481,6 +1514,17 @@ public final class Finance {
   }
   List<Hit> hits=new ArrayList<>();
   JSONArray txs=st.optJSONArray("transactions");
+  Map<String,Integer> dupCounts=null;
+  if("duplicates".equals(kFilter)&&txs!=null){
+   dupCounts=new HashMap<>();
+   for(int i=0;i<txs.length();i++){
+    JSONObject t=txs.getJSONObject(i);
+    String dkKind=t.optString("kind","");
+    if(t.optBoolean("voided")||"opening".equals(dkKind))continue;
+    String key=t.optString("date","")+"|"+t.optLong("amount",0L)+"|"+dkKind;
+    dupCounts.put(key,dupCounts.getOrDefault(key,0)+1);
+   }
+  }
   if(txs!=null){
    for(int i=0;i<txs.length();i++){
     JSONObject t=txs.getJSONObject(i);
@@ -1488,6 +1532,7 @@ public final class Finance {
     if(t.optBoolean("voided")||"opening".equals(kind))continue;
     if("splits".equals(kFilter)){if(!"shared".equals(kind)&&!"reimbursement".equals(kind))continue;}
     else if("anomaly".equals(kFilter)){if(!(t.optBoolean("anomaly")&&!t.optBoolean("anomalyDismissed")))continue;}
+    else if("duplicates".equals(kFilter)){if(dupCounts==null||dupCounts.getOrDefault(t.optString("date","")+"|"+t.optLong("amount",0L)+"|"+kind,0)<2)continue;}
     else if(!"all".equals(kFilter)&&!kFilter.equals(kind))continue;
 
     String date=t.optString("date","");
@@ -1528,7 +1573,7 @@ public final class Finance {
     String toName=toAcct.isEmpty()?"":acctNames.getOrDefault(toAcct,"");
     if(!pq.accountHint.isEmpty()){
      String ah=(acct+" "+acctName+" "+toAcct+" "+toName).toLowerCase(Locale.ROOT);
-     if(!ah.contains(pq.accountHint))continue;
+     if(!SemanticSearch.accountMatchesHint(ah,pq.accountHint))continue;
     }
 
     String id=t.optString("id","");
@@ -1539,9 +1584,18 @@ public final class Finance {
     }
 
     String taxBucket=taxReliefBucket(t);
+    StringBuilder itemsText=new StringBuilder();
+    JSONArray recItems=t.optJSONArray("items");
+    if(recItems!=null){
+     for(int j=0;j<recItems.length();j++){
+      JSONObject it=recItems.optJSONObject(j);
+      String nm=it!=null?it.optString("name","").trim():"";
+      if(!nm.isEmpty()){if(itemsText.length()>0)itemsText.append(' ');itemsText.append(nm);}
+     }
+    }
     double lexScore=0.0;
     String merchLow=merch.toLowerCase(Locale.ROOT);
-    String hay=(merch+" "+cat+" "+sub+" "+acctName+" "+toName+" "+note+" "+person+" "+tagsStr+" "+taxBucket).toLowerCase(Locale.ROOT);
+    String hay=(merch+" "+cat+" "+sub+" "+acctName+" "+toName+" "+note+" "+person+" "+tagsStr+" "+taxBucket+" "+t.optString("lhdnTin","")+" "+t.optString("lhdnInvoiceRef","")+" "+itemsText).toLowerCase(Locale.ROOT);
     if(!semLow.isEmpty()){
      if(!merchLow.isEmpty()&&merchLow.contains(semLow)){
       lexScore+=(merchLow.equals(semLow)||merchLow.startsWith(semLow))?1.25:1.00;
@@ -1563,7 +1617,9 @@ public final class Finance {
     }
     if(pq.taxReliefQuery&&!taxBucket.isEmpty())lexScore+=0.95;
     if(!pq.kindBoost.isEmpty()){
-     boolean km="shared".equals(pq.kindBoost)?("shared".equals(kind)||"reimbursement".equals(kind)):pq.kindBoost.equals(kind);
+     boolean km="shared".equals(pq.kindBoost)?("shared".equals(kind)||"reimbursement".equals(kind))
+       :"reload".equals(pq.kindBoost)?("reload".equals(kind)||("transfer".equals(kind)&&t.optBoolean("reload")))
+       :pq.kindBoost.equals(kind);
      if(km)lexScore+=0.95;
     }
 
@@ -1624,5 +1680,366 @@ public final class Finance {
   String s=String.valueOf(raw).trim();
   if(s.isEmpty()||"null".equals(s))return def;
   try{return Math.max(0L,Math.round(Double.parseDouble(s)*100.0));}catch(Exception ignored){return def;}
+ }
+
+ /** Deterministically merges a remote portable backup snapshot into the local state while preserving invariants. */
+ public static JSONObject mergeStates(JSONObject localRaw,JSONObject remoteRaw)throws Exception{
+  JSONObject local=localRaw==null?Ledger.initial():new JSONObject(localRaw.toString());
+  JSONObject remote=remoteRaw==null?Ledger.initial():new JSONObject(remoteRaw.toString());
+  Ledger.migrate(local);
+  Ledger.migrate(remote);
+
+  // 1. Merge accounts by id (preserve local order, append remote accounts up to 100)
+  JSONArray locAccts=local.getJSONArray("accounts"),remAccts=remote.getJSONArray("accounts");
+  Map<String,JSONObject> acctMap=new LinkedHashMap<>();
+  for(int i=0;i<locAccts.length();i++){
+   JSONObject a=new JSONObject(locAccts.getJSONObject(i).toString());
+   acctMap.put(a.getString("id"),a);
+  }
+  for(int i=0;i<remAccts.length();i++){
+   JSONObject ra=remAccts.getJSONObject(i);
+   String aid=ra.getString("id");
+   JSONObject la=acctMap.get(aid);
+   if(la!=null){
+    if(ra.optBoolean("balanceVerified"))la.put("balanceVerified",true);
+    long lu=la.optLong("updatedAt",0L),ru=ra.optLong("updatedAt",0L);
+    if(ru>lu){
+     if(!ra.optString("name","").trim().isEmpty())la.put("name",ra.getString("name").trim());
+     if(!ra.optString("color","").trim().isEmpty())la.put("color",ra.getString("color").trim());
+     if(ra.has("archived"))la.put("archived",ra.optBoolean("archived"));else la.remove("archived");
+     if(ra.has("creditLimit")&&ra.optLong("creditLimit",0L)>0L)la.put("creditLimit",ra.optLong("creditLimit"));else la.remove("creditLimit");
+     if(ra.has("statementDay")&&ra.optInt("statementDay",0)>0)la.put("statementDay",ra.optInt("statementDay"));else la.remove("statementDay");
+     if(ra.has("dueDay")&&ra.optInt("dueDay",0)>0)la.put("dueDay",ra.optInt("dueDay"));else la.remove("dueDay");
+     la.put("updatedAt",ru);
+    }else{
+     if(!la.has("creditLimit")&&ra.optLong("creditLimit",0L)>0L)la.put("creditLimit",ra.optLong("creditLimit"));
+     if(!la.has("statementDay")&&ra.optInt("statementDay",0)>0)la.put("statementDay",ra.optInt("statementDay"));
+     if(!la.has("dueDay")&&ra.optInt("dueDay",0)>0)la.put("dueDay",ra.optInt("dueDay"));
+     if(!la.has("archived")&&ra.optBoolean("archived"))la.put("archived",true);
+    }
+   }else if(acctMap.size()<100){
+    acctMap.put(aid,new JSONObject(ra.toString()));
+   }
+  }
+  JSONArray mergedAccts=new JSONArray();
+  for(JSONObject a:acctMap.values())mergedAccts.put(a);
+  local.put("accounts",mergedAccts);
+  Set<String> validAccts=acctMap.keySet();
+
+  // 2. Merge receipts metadata by id
+  JSONArray locRecs=local.optJSONArray("receipts"),remRecs=remote.optJSONArray("receipts");
+  Map<String,JSONObject> recMap=new LinkedHashMap<>();
+  if(locRecs!=null)for(int i=0;i<locRecs.length();i++){JSONObject r=locRecs.getJSONObject(i);recMap.put(r.getString("id"),new JSONObject(r.toString()));}
+  if(remRecs!=null)for(int i=0;i<remRecs.length();i++){JSONObject r=remRecs.getJSONObject(i);recMap.putIfAbsent(r.getString("id"),new JSONObject(r.toString()));}
+  JSONArray mergedRecs=new JSONArray();
+  for(JSONObject r:recMap.values())mergedRecs.put(r);
+  local.put("receipts",mergedRecs);
+  Set<String> validRecs=recMap.keySet();
+
+  // 3. Count active local txs (before merge) to detect fresh device install
+  int localActiveCount=0;
+  JSONArray locTx=local.getJSONArray("transactions"),remTx=remote.getJSONArray("transactions");
+  for(int i=0;i<locTx.length();i++){JSONObject t=locTx.getJSONObject(i);if(!t.optBoolean("voided")&&!"opening".equals(t.optString("kind")))localActiveCount++;}
+
+  // 4. Merge transactions by id & idempotency key; tombstone voided wins
+  Map<String,JSONObject> txById=new LinkedHashMap<>();
+  Set<String> txKeys=new HashSet<>();
+  for(int i=0;i<locTx.length();i++){
+   JSONObject t=new JSONObject(locTx.getJSONObject(i).toString());
+   String id=t.getString("id");
+   txById.put(id,t);
+   String k=t.optString("key","");if(!k.isEmpty())txKeys.add(k);
+  }
+  for(int i=0;i<remTx.length();i++){
+   JSONObject rt=remTx.getJSONObject(i);
+   String id=rt.getString("id");
+   JSONObject lt=txById.get(id);
+   if(lt!=null){
+    if(rt.optBoolean("voided")){
+     lt.put("voided",true);
+     if(rt.has("replacedBy")&&!lt.has("replacedBy"))lt.put("replacedBy",rt.getString("replacedBy"));
+     long ru=rt.optLong("updatedAt",0L);
+     if(ru>lt.optLong("updatedAt",0L))lt.put("updatedAt",ru);
+    }else if(!lt.optBoolean("voided")){
+     long lu=lt.optLong("updatedAt",0L),ru=rt.optLong("updatedAt",0L);
+     if(ru>lu){
+      if(rt.has("note"))lt.put("note",rt.optString("note",""));
+      lt.put("needsNote",rt.optBoolean("needsNote",false));
+      if(rt.has("subcategory"))lt.put("subcategory",rt.optString("subcategory",""));
+      if(rt.has("anomalyDismissed"))lt.put("anomalyDismissed",rt.optBoolean("anomalyDismissed"));
+      if(rt.has("anomaly"))lt.put("anomaly",rt.optBoolean("anomaly"));
+      if(rt.has("tags")&&rt.optJSONArray("tags")!=null)lt.put("tags",new JSONArray(rt.getJSONArray("tags").toString()));
+      String rCat=rt.optString("category","").trim(),lCat=lt.optString("category","").trim();
+      String kind=lt.optString("kind","");
+      if(!rCat.isEmpty()&&!rCat.equals(lCat)&&(kind.equals("expense")||kind.equals("refund"))&&!lt.has("splits")){
+       lt.put("category",rCat);
+       JSONArray lps=lt.optJSONArray("postings");
+       if(lps!=null)for(int j=0;j<lps.length();j++){
+        JSONObject pe=lps.getJSONObject(j);
+        if(("expense:"+lCat).equals(pe.optString("account"))){pe.put("account","expense:"+rCat);break;}
+       }
+      }
+      lt.put("updatedAt",ru);
+     }else{
+      if(lt.optString("note","").trim().isEmpty()&&!rt.optString("note","").trim().isEmpty())lt.put("note",rt.getString("note"));
+      lt.put("needsNote",lt.optBoolean("needsNote")&&rt.optBoolean("needsNote"));
+     }
+     if(!lt.has("receiptId")&&rt.has("receiptId")&&validRecs.contains(rt.optString("receiptId")))lt.put("receiptId",rt.getString("receiptId"));
+     if(!lt.has("alsoSeenFrom")&&rt.has("alsoSeenFrom"))lt.put("alsoSeenFrom",rt.getString("alsoSeenFrom"));
+     for(String rk:new String[]{"items","subtotalMinor","sstMinor","lhdnTin","lhdnInvoiceRef","canonicalMerchant"}){
+      if(!lt.has(rk)&&rt.has(rk))lt.put(rk,rt.get(rk));
+     }
+    }
+   }else{
+    String k=rt.optString("key","");
+    if(!k.isEmpty()&&txKeys.contains(k))continue;
+    if(!validAccts.contains(rt.optString("account","")))continue;
+    JSONArray ps=rt.optJSONArray("postings");
+    if(ps==null||ps.length()<2)continue;
+    boolean postsOk=true;
+    for(int j=0;j<ps.length();j++){
+     String dest=ps.getJSONObject(j).optString("account","");
+     if(!validAccts.contains(dest)&&!dest.startsWith("expense:")&&!dest.startsWith("income:")&&!dest.startsWith("receivable:")&&!"equity".equals(dest)){postsOk=false;break;}
+    }
+    if(!postsOk)continue;
+    JSONObject copy=new JSONObject(rt.toString());
+    if(copy.has("receiptId")&&!validRecs.contains(copy.optString("receiptId")))copy.remove("receiptId");
+    txById.put(id,copy);
+    if(!k.isEmpty())txKeys.add(k);
+   }
+  }
+
+  // Referential integrity pass for merged shared/reimbursement/refund links
+  Map<String,Long> receivableBal=new HashMap<>();
+  for(JSONObject t:txById.values()){
+   if(t.optBoolean("voided"))continue;
+   if("shared".equals(t.optString("kind"))){
+    JSONArray ps=t.optJSONArray("postings");
+    if(ps!=null)for(int j=0;j<ps.length();j++){
+     JSONObject e=ps.getJSONObject(j);
+     if(("receivable:"+t.getString("id")).equals(e.optString("account")))receivableBal.put(t.getString("id"),receivableBal.getOrDefault(t.getString("id"),0L)+e.getLong("amount"));
+    }
+   }
+  }
+  List<JSONObject> txList=new ArrayList<>(txById.values());
+  txList.sort((a,b)->{int dc=a.optString("date","").compareTo(b.optString("date",""));return dc!=0?dc:Long.compare(a.optLong("created",0L),b.optLong("created",0L));});
+  for(JSONObject t:txList){
+   if(t.optBoolean("voided"))continue;
+   String kind=t.optString("kind","");
+   if("reimbursement".equals(kind)){
+    String ref=t.optString("reimbursementFor","");
+    JSONObject orig=txById.get(ref);
+    if(orig==null||orig.optBoolean("voided")||!"shared".equals(orig.optString("kind"))){
+     t.put("voided",true);
+     continue;
+    }
+    long rem=receivableBal.getOrDefault(ref,0L);
+    long amt=t.optLong("amount",0L);
+    if(amt>rem){
+     t.put("voided",true);
+    }else{
+     receivableBal.put(ref,rem-amt);
+    }
+   }else if("refund".equals(kind)&&t.has("originalId")){
+    JSONObject orig=txById.get(t.optString("originalId",""));
+    if(orig==null||!"expense".equals(orig.optString("kind")))t.remove("originalId");
+   }
+  }
+  JSONArray mergedTx=new JSONArray();
+  for(JSONObject t:txList)if(mergedTx.length()<100000)mergedTx.put(t);
+  local.put("transactions",mergedTx);
+
+  // 5. Merge budgets uniquely by (category, subcategory)
+  Map<String,JSONObject> budMap=new LinkedHashMap<>();
+  for(JSONObject srcBud:new JSONObject[]{local,remote}){
+   boolean isRemote=(srcBud==remote);
+   JSONArray bs=srcBud.optJSONArray("budgets");
+   if(bs==null)continue;
+   for(int i=0;i<bs.length();i++){
+    JSONObject b=new JSONObject(bs.getJSONObject(i).toString());
+    String key=b.optString("category","").toLowerCase(Locale.ROOT)+"\u0000"+b.optString("subcategory","").trim().toLowerCase(Locale.ROOT);
+    JSONObject ex=budMap.get(key);
+    if(ex==null){
+     budMap.put(key,b);
+    }else if(isRemote){
+     String exLatest=latestHistoryStart(ex),rLatest=latestHistoryStart(b);
+     Map<String,JSONObject> hist=new LinkedHashMap<>();
+     JSONArray eh=ex.optJSONArray("history"),rh=b.optJSONArray("history");
+     if(eh!=null)for(int j=0;j<eh.length();j++){JSONObject h=eh.getJSONObject(j);hist.put(h.getString("start"),new JSONObject(h.toString()));}
+     if(rh!=null)for(int j=0;j<rh.length();j++){
+      JSONObject h=rh.getJSONObject(j);String st=h.getString("start");
+      if(rLatest.compareTo(exLatest)>=0||!hist.containsKey(st))hist.put(st,new JSONObject(h.toString()));
+     }
+     JSONObject win=rLatest.compareTo(exLatest)>0?b:ex;
+     JSONArray mergedH=new JSONArray();
+     for(JSONObject h:hist.values())mergedH.put(h);
+     win.put("history",mergedH);
+     budMap.put(key,win);
+    }
+   }
+  }
+  JSONArray mergedBuds=new JSONArray();for(JSONObject b:budMap.values())mergedBuds.put(b);
+  local.put("budgets",mergedBuds);
+
+  // 6. Merge bills by id (LWW via updatedAt; fallback keeps paid/cancelled & later due date)
+  Map<String,JSONObject> billMap=new LinkedHashMap<>();
+  for(JSONObject src:new JSONObject[]{local,remote}){
+   boolean isRemote=(src==remote);
+   JSONArray arr=src.optJSONArray("bills");if(arr==null)continue;
+   for(int i=0;i<arr.length();i++){
+    JSONObject b=new JSONObject(arr.getJSONObject(i).toString());
+    if(!validAccts.contains(b.optString("account","")))continue;
+    String id=b.getString("id");
+    JSONObject ex=billMap.get(id);
+    if(ex==null){billMap.put(id,b);continue;}
+    if(isRemote){
+     long lu=ex.optLong("updatedAt",0L),ru=b.optLong("updatedAt",0L);
+     String exDate=ex.optString("date",""),rDate=b.optString("date","");
+     if(ru>lu){
+      for(String bk:new String[]{"name","amount","category","subcategory","frequency","monthly","anchorDay","intervalDays","remindDaysBefore","remindTime","reminderType","variable","subscription","cancelDate","kind","to"}){
+       if(b.has(bk))ex.put(bk,b.get(bk));
+      }
+      if(validAccts.contains(b.optString("account","")))ex.put("account",b.getString("account"));
+      if(b.has("cancelled"))ex.put("cancelled",b.optBoolean("cancelled"));else ex.remove("cancelled");
+      if(b.has("paid"))ex.put("paid",b.optBoolean("paid"));else ex.remove("paid");
+      if(!rDate.isEmpty()&&(rDate.compareTo(exDate)>=0||ru>lu))ex.put("date",rDate);
+      ex.put("updatedAt",ru);
+     }else{
+      if(b.optBoolean("paid"))ex.put("paid",true);
+      if(b.optBoolean("cancelled"))ex.put("cancelled",true);
+      if(rDate.compareTo(exDate)>0)ex.put("date",rDate);
+     }
+    }
+   }
+  }
+  JSONArray mergedBills=new JSONArray();for(JSONObject b:billMap.values())mergedBills.put(b);
+  local.put("bills",mergedBills);
+
+  // 7. Merge goals by id (LWW via updatedAt; fallback keeps higher saved)
+  Map<String,JSONObject> goalMap=new LinkedHashMap<>();
+  for(JSONObject src:new JSONObject[]{local,remote}){
+   boolean isRemote=(src==remote);
+   JSONArray arr=src.optJSONArray("goals");if(arr==null)continue;
+   for(int i=0;i<arr.length();i++){
+    JSONObject g=new JSONObject(arr.getJSONObject(i).toString());
+    String id=g.getString("id");JSONObject ex=goalMap.get(id);
+    if(ex==null){goalMap.put(id,g);continue;}
+    if(isRemote){
+     long lu=ex.optLong("updatedAt",0L),ru=g.optLong("updatedAt",0L);
+     if(ru>lu){
+      if(!g.optString("name","").trim().isEmpty())ex.put("name",g.getString("name").trim());
+      if(g.optLong("target",0L)>0L)ex.put("target",g.optLong("target"));
+      ex.put("saved",Math.max(0L,g.optLong("saved",0L)));
+      if(g.has("targetDate")&&!g.optString("targetDate","").trim().isEmpty())ex.put("targetDate",g.getString("targetDate").trim());
+      else ex.remove("targetDate");
+      ex.put("updatedAt",ru);
+     }else{
+      if(g.optLong("saved",0L)>ex.optLong("saved",0L))ex.put("saved",g.optLong("saved",0L));
+      if(!ex.has("targetDate")&&g.has("targetDate"))ex.put("targetDate",g.getString("targetDate"));
+     }
+    }
+   }
+  }
+  JSONArray mergedGoals=new JSONArray();for(JSONObject g:goalMap.values())mergedGoals.put(g);
+  local.put("goals",mergedGoals);
+
+  // 8. Merge debts by id (LWW via updatedAt; fallback keeps lower remaining balance)
+  Map<String,JSONObject> debtMap=new LinkedHashMap<>();
+  for(JSONObject src:new JSONObject[]{local,remote}){
+   boolean isRemote=(src==remote);
+   JSONArray arr=src.optJSONArray("debts");if(arr==null)continue;
+   for(int i=0;i<arr.length();i++){
+    JSONObject d=new JSONObject(arr.getJSONObject(i).toString());
+    if(!validAccts.contains(d.optString("account","")))continue;
+    String id=d.getString("id");JSONObject ex=debtMap.get(id);
+    if(ex==null){debtMap.put(id,d);continue;}
+    if(isRemote){
+     long lu=ex.optLong("updatedAt",0L),ru=d.optLong("updatedAt",0L);
+     if(ru>lu){
+      for(String dk:new String[]{"name","type","balance","minPayment","aprBps","rateType","principal","dueDay","billId"}){
+       if(d.has(dk))ex.put(dk,d.get(dk));
+      }
+      if(validAccts.contains(d.optString("account","")))ex.put("account",d.getString("account"));
+      ex.put("updatedAt",ru);
+     }else if(d.optLong("balance",Long.MAX_VALUE)<ex.optLong("balance",Long.MAX_VALUE)){
+      ex.put("balance",d.getLong("balance"));
+     }
+    }
+   }
+  }
+  JSONArray mergedDebts=new JSONArray();for(JSONObject d:debtMap.values())mergedDebts.put(d);
+  local.put("debts",mergedDebts);
+
+  // 9. Union rules, favorites, customCategories, installments, reconciliations, imports by id
+  for(String tbl:new String[]{"rules","favorites","customCategories","installments","reconciliations","imports"}){
+   Map<String,JSONObject> map=new LinkedHashMap<>();
+   for(JSONObject src:new JSONObject[]{local,remote}){
+    JSONArray arr=src.optJSONArray(tbl);if(arr==null)continue;
+    for(int i=0;i<arr.length();i++){
+     JSONObject row=new JSONObject(arr.getJSONObject(i).toString());
+     if(("favorites".equals(tbl)||"reconciliations".equals(tbl))&&!validAccts.contains(row.optString("account","")))continue;
+     map.putIfAbsent(row.getString("id"),row);
+    }
+   }
+   JSONArray out=new JSONArray();for(JSONObject row:map.values())out.put(row);
+   local.put(tbl,out);
+  }
+
+  // 10. Union correctionLog capped at latest 500
+  Map<String,JSONObject> clMap=new LinkedHashMap<>();
+  for(JSONObject src:new JSONObject[]{local,remote}){
+   JSONArray cl=src.optJSONArray("correctionLog");if(cl==null)continue;
+   for(int i=0;i<cl.length();i++){JSONObject e=cl.getJSONObject(i);clMap.putIfAbsent(e.getString("id"),new JSONObject(e.toString()));}
+  }
+  List<JSONObject> clList=new ArrayList<>(clMap.values());
+  clList.sort((a,b)->Long.compare(a.optLong("ts",0L),b.optLong("ts",0L)));
+  while(clList.size()>500)clList.remove(0);
+  JSONArray mergedCl=new JSONArray();for(JSONObject e:clList)mergedCl.put(e);
+  local.put("correctionLog",mergedCl);
+
+  // 11. Merge portable settings safely while keeping local device-only toggles
+  JSONObject locSet=local.getJSONObject("settings"),remSet=remote.getJSONObject("settings");
+  if(localActiveCount==0){
+   for(String k:new String[]{"name","cycleMode","cycleDay","payday","taxProfile","threshold","accent","reminders","budgetAlerts","categoryAlerts","weeklyBudgetNudge","debtExtraMonthly"}){
+    if(remSet.has(k))locSet.put(k,remSet.get(k));
+   }
+  }else{
+   if(!locSet.has("taxProfile")&&remSet.has("taxProfile"))locSet.put("taxProfile",remSet.getJSONObject("taxProfile"));
+   if(!locSet.has("payday")&&remSet.has("payday"))locSet.put("payday",remSet.getJSONObject("payday"));
+  }
+  if(remSet.has("hiddenCategories")){
+   JSONArray lh=locSet.optJSONArray("hiddenCategories");if(lh==null){lh=new JSONArray();locSet.put("hiddenCategories",lh);}
+   Set<String> hSet=new HashSet<>();for(int i=0;i<lh.length();i++)hSet.add(lh.getString(i));
+   JSONArray rh=remSet.getJSONArray("hiddenCategories");for(int i=0;i<rh.length();i++)if(hSet.add(rh.getString(i)))lh.put(rh.getString(i));
+  }
+  for(String mapKey:new String[]{"customSubcategories","hiddenSubcategories"}){
+   if(!remSet.has(mapKey))continue;
+   JSONObject lm=locSet.optJSONObject(mapKey);if(lm==null){lm=new JSONObject();locSet.put(mapKey,lm);}
+   JSONObject rm=remSet.getJSONObject(mapKey);
+   for(Iterator<String> it=rm.keys();it.hasNext();){
+    String cat=it.next();JSONArray rArr=rm.getJSONArray(cat);JSONArray lArr=lm.optJSONArray(cat);
+    if(lArr==null){lArr=new JSONArray();lm.put(cat,lArr);}
+    Set<String> seen=new HashSet<>();for(int i=0;i<lArr.length();i++)seen.add(lArr.getString(i));
+    for(int i=0;i<rArr.length();i++)if(seen.add(rArr.getString(i)))lArr.put(rArr.getString(i));
+   }
+  }
+
+  local.put("revision",Math.max(local.optLong("revision",0L),remote.optLong("revision",0L))+1L);
+  Ledger.migrate(local);
+  Ledger.validate(local);
+  return local;
+ }
+ private static String latestHistoryStart(JSONObject b){
+  JSONArray h=b.optJSONArray("history");
+  String max="";
+  if(h!=null)for(int i=0;i<h.length();i++){JSONObject hi=h.optJSONObject(i);String s=hi!=null?hi.optString("start",""):"";if(s.compareTo(max)>0)max=s;}
+  return max;
+ }
+ /** Summarizes records added by a 2-way merge for UI toast feedback. */
+ public static JSONObject mergeSummary(JSONObject before,JSONObject after)throws Exception{
+  JSONObject d=diffStates(before,after);
+  int addedTx=Math.max(0,d.optInt("txDelta",0)),addedAccts=Math.max(0,d.optInt("accountDelta",0)),addedBuds=Math.max(0,d.optInt("budgetDelta",0)),addedBills=Math.max(0,d.optInt("billDelta",0)),addedGoals=Math.max(0,d.optInt("goalDelta",0)),addedDebts=Math.max(0,d.optInt("debtDelta",0));
+  boolean changed=addedTx>0||addedAccts>0||addedBuds>0||addedBills>0||addedGoals>0||addedDebts>0;
+  return new JSONObject().put("addedTx",addedTx).put("addedAccounts",addedAccts).put("addedBudgets",addedBuds).put("addedBills",addedBills).put("addedGoals",addedGoals).put("addedDebts",addedDebts).put("changed",changed);
  }
 }

@@ -77,7 +77,7 @@ public final class Extras {
     JSONObject b=Ledger.find(s.getJSONArray("bills"),a.getString("id"));
     long newAmt=a.has("amountMinor")?a.getLong("amountMinor"):Ledger.minor(a.getString("amount"));
     if(newAmt<=0||newAmt>Ledger.MAX)throw new IllegalArgumentException("Invalid bill amount.");
-    b.put("amount",newAmt);
+    b.put("amount",newAmt).put("updatedAt",System.currentTimeMillis());
     return true;
    }
    case "payBillAuto":{
@@ -206,7 +206,7 @@ public final class Extras {
    }
    case "installment":installment(s,a);return true;
    case "matchBill":{JSONObject bill=Ledger.find(s.getJSONArray("bills"),a.getString("id")),t=Ledger.find(s.getJSONArray("transactions"),a.getString("transactionId"));if(bill.optBoolean("paid")||bill.optBoolean("cancelled")||t.optBoolean("voided")||t.has("billId"))throw new IllegalArgumentException("Choose an unpaid plan and an unlinked active transaction.");if(!t.getString("account").equals(bill.getString("account"))||!t.getString("kind").equals(bill.optString("kind","expense"))||("transfer".equals(t.getString("kind"))&&!t.optString("to").equals(bill.optString("to"))))throw new IllegalArgumentException("Payment account or type does not match this bill.");t.put("billId",bill.getString("id")).put("billDate",bill.getString("date"));String f=bill.optString("frequency",bill.optBoolean("monthly")?"monthly":"once");if(f.equals("once"))bill.put("paid",true);else bill.put("date",Finance.advance(LocalDate.parse(bill.getString("date")),f,bill.optInt("anchorDay",LocalDate.parse(bill.getString("date")).getDayOfMonth())).toString());adjustDebtBalance(s,bill.getString("id"),t,false);return true;}
-   case "cancelBill":{JSONObject b=Ledger.find(s.getJSONArray("bills"),a.getString("id"));b.put("cancelled",a.optBoolean("cancelled",true));return true;}
+   case "cancelBill":{JSONObject b=Ledger.find(s.getJSONArray("bills"),a.getString("id"));b.put("cancelled",a.optBoolean("cancelled",true)).put("updatedAt",System.currentTimeMillis());return true;}
    case "importCommit":{
     String batch=a.getString("batch");JSONArray rows=a.getJSONArray("rows");if(rows.length()>1000)throw new IllegalArgumentException("Import at most 1,000 rows per batch.");int count=0;JSONArray ids=new JSONArray();
     JSONArray tx=s.getJSONArray("transactions");
@@ -225,7 +225,7 @@ public final class Extras {
    case "quickNote":{
     JSONObject t=Ledger.find(s.getJSONArray("transactions"),a.getString("id"));if(t.optBoolean("voided"))throw new IllegalArgumentException("This transaction was removed.");
     String prevCat=t.optString("category",""),prevSub=t.optString("subcategory","");
-    t.put("note",Ledger.str(a,"note",500)).put("needsNote",false);
+    t.put("note",Ledger.str(a,"note",500)).put("needsNote",false).put("updatedAt",System.currentTimeMillis());
     if(a.has("subcategory"))t.put("subcategory",Ledger.str(a,"subcategory",80));
     if(a.has("category")){
      String newCat=Ledger.str(a,"category",60);
@@ -243,6 +243,79 @@ public final class Extras {
     if(a.optBoolean("applyHistory")&&!t.optString("merchant").isEmpty())updateMerchantHistory(s,t.getString("merchant"),t.optString("category"),t.optString("subcategory",""),t.optString("account"));
     return true;
    }
+   case "updateAccount":{
+    JSONObject acct=Ledger.find(s.getJSONArray("accounts"),a.getString("id"));
+    String newName=name(a,"name",60);
+    acct.put("name",newName);
+    if(a.has("color")){
+     String color=a.optString("color","sage");
+     if(Arrays.asList("sage","blue","peach","purple").contains(color))acct.put("color",color);
+    }
+    if(a.has("archived")){
+     boolean arch=a.getBoolean("archived");
+     if(arch&&!acct.optBoolean("archived")){
+      JSONArray allAccts=s.getJSONArray("accounts");int activeLeft=0;
+      for(int i=0;i<allAccts.length();i++){
+       JSONObject oa=allAccts.getJSONObject(i);
+       if(!oa.getString("id").equals(acct.getString("id"))&&!oa.optBoolean("archived"))activeLeft++;
+      }
+      if(activeLeft==0)throw new IllegalArgumentException("Keep at least one active account.");
+     }
+     acct.put("archived",arch);
+    }
+    Ledger.applyAccountCardMeta(acct,a);
+    acct.put("updatedAt",System.currentTimeMillis());
+    return true;
+   }
+   case "bulkTransactions":{
+    JSONArray ids=a.getJSONArray("ids");
+    if(ids.length()==0)throw new IllegalArgumentException("Select at least one transaction.");
+    if(ids.length()>500)throw new IllegalArgumentException("Select at most 500 transactions at once.");
+    String op=a.optString("op","").trim();
+    long nowMs=System.currentTimeMillis();
+    if("recategorize".equals(op)){
+     String newCat=name(a,"category",60);
+     String newSub=a.has("subcategory")?Ledger.str(a,"subcategory",80):null;
+     for(int i=0;i<ids.length();i++){
+      JSONObject t=Ledger.find(s.getJSONArray("transactions"),ids.getString(i));
+      if(t.optBoolean("voided")||t.has("splits")||!Arrays.asList("expense","refund").contains(t.optString("kind")))continue;
+      String prevCat=t.optString("category",""),prevSub=t.optString("subcategory","");
+      if(!prevCat.equals(newCat)){
+       t.put("category",newCat);
+       JSONArray p=t.getJSONArray("postings");
+       for(int j=0;j<p.length();j++){JSONObject e=p.getJSONObject(j);if(e.getString("account").equals("expense:"+prevCat)){e.put("account","expense:"+newCat);break;}}
+      }
+      if(newSub!=null)t.put("subcategory",newSub);
+      t.put("needsNote",false).put("updatedAt",nowMs);
+      if(!prevCat.equals(t.optString("category",""))||!prevSub.equals(t.optString("subcategory",""))){
+       JSONObject bef=new JSONObject().put("kind",t.optString("kind","")).put("category",prevCat).put("subcategory",prevSub).put("merchant",t.optString("merchant","")).put("amount",t.optLong("amount",0L));
+       JSONObject aft=new JSONObject().put("kind",t.optString("kind","")).put("category",t.optString("category","")).put("subcategory",t.optString("subcategory","")).put("merchant",t.optString("merchant","")).put("amount",t.optLong("amount",0L));
+       Ledger.recordCorrection(s,"bulkEdit",t.optString("source",""),t.optString("sourcePackage",""),bef,aft);
+      }
+     }
+    }else if("tag".equals(op)){
+     String tag=name(a,"tag",40);
+     for(int i=0;i<ids.length();i++){
+      JSONObject t=Ledger.find(s.getJSONArray("transactions"),ids.getString(i));
+      if(t.optBoolean("voided"))continue;
+      JSONArray tags=t.optJSONArray("tags");
+      if(tags==null){tags=new JSONArray();t.put("tags",tags);}
+      boolean exists=false;for(int j=0;j<tags.length();j++)if(tags.optString(j,"").equalsIgnoreCase(tag)){exists=true;break;}
+      if(!exists&&tags.length()<30){tags.put(tag);t.put("updatedAt",nowMs);}
+     }
+    }else if("void".equals(op)){
+     for(int i=0;i<ids.length();i++){
+      Ledger.voidTransaction(s,new JSONObject().put("id",ids.getString(i)));
+     }
+    }else if("restore".equals(op)){
+     for(int i=0;i<ids.length();i++){
+      Ledger.voidTransaction(s,new JSONObject().put("id",ids.getString(i)).put("restore",true));
+     }
+    }else{
+     throw new IllegalArgumentException("Unsupported bulk action.");
+    }
+    return true;
+   }
    case "clearCorrectionLog":{
     s.put("correctionLog",new JSONArray());
     return true;
@@ -254,7 +327,7 @@ public final class Extras {
    case "dismissAnomaly":{
     JSONObject t=Ledger.find(s.getJSONArray("transactions"),a.getString("id"));
     if(t.optBoolean("voided"))return true;
-    t.put("anomaly",false).put("anomalyDismissed",true).put("needsNote",false);
+    t.put("anomaly",false).put("anomalyDismissed",true).put("needsNote",false).put("updatedAt",System.currentTimeMillis());
     return true;
    }
    case "updateMerchantHistory":{
@@ -290,7 +363,7 @@ public final class Extras {
    case "adjustGoal":{
     JSONObject g=Ledger.find(s.getJSONArray("goals"),a.getString("id"));
     long delta=a.has("delta")?a.getLong("delta"):(a.optBoolean("withdraw")?-1L:1L)*Ledger.minor(a.getString("amount"));
-    g.put("saved",Math.max(0L,Math.min(Ledger.MAX,g.optLong("saved",0L)+delta)));
+    g.put("saved",Math.max(0L,Math.min(Ledger.MAX,g.optLong("saved",0L)+delta))).put("updatedAt",System.currentTimeMillis());
     return true;
    }
    case "setPayday":{
@@ -408,7 +481,7 @@ public final class Extras {
   String remindTime=a.optString("remindTime","09:00").trim();
   if(!remindTime.matches("([01]?[0-9]|2[0-3]):[0-5][0-9]"))remindTime="09:00";
   if(remindTime.length()==4)remindTime="0"+remindTime;
-  JSONObject b=new JSONObject().put("id",a.optString("id",Ledger.id())).put("name",name(a,"name",80)).put("amount",Ledger.minor(a.getString("amount"))).put("date",date.toString()).put("category",a.optString("category","Bills & utilities")).put("subcategory",a.optString("subcategory","")).put("account",a.getString("account")).put("frequency",frequency).put("monthly",frequency.equals("monthly")).put("anchorDay",anchor).put("intervalDays",intervalDays).put("remindDaysBefore",remindDaysBefore).put("remindTime",remindTime).put("reminderType",a.optString("reminderType","bill")).put("variable",a.optBoolean("variable")).put("subscription",a.optBoolean("subscription")).put("cancelDate",a.optString("cancelDate","")).put("kind",a.optString("kind","expense")).put("to",a.optString("to",""));
+  JSONObject b=new JSONObject().put("id",a.optString("id",Ledger.id())).put("name",name(a,"name",80)).put("amount",Ledger.minor(a.getString("amount"))).put("date",date.toString()).put("category",a.optString("category","Bills & utilities")).put("subcategory",a.optString("subcategory","")).put("account",a.getString("account")).put("frequency",frequency).put("monthly",frequency.equals("monthly")).put("anchorDay",anchor).put("intervalDays",intervalDays).put("remindDaysBefore",remindDaysBefore).put("remindTime",remindTime).put("reminderType",a.optString("reminderType","bill")).put("variable",a.optBoolean("variable")).put("subscription",a.optBoolean("subscription")).put("cancelDate",a.optString("cancelDate","")).put("kind",a.optString("kind","expense")).put("to",a.optString("to","")).put("updatedAt",System.currentTimeMillis());
   if(!b.getString("cancelDate").isEmpty())LocalDate.parse(b.getString("cancelDate"));Ledger.upsert(s,"bills",b);
  }
  static void installment(JSONObject s,JSONObject a)throws Exception{
@@ -421,29 +494,47 @@ public final class Extras {
  public static void autoPost(JSONObject s,JSONObject d)throws Exception{
   long amt=d.optLong("amount")>0?d.optLong("amount"):d.optLong("primaryAmount",0);
   if(!s.getJSONObject("settings").optBoolean("autoRecord",true)||amt<=0)return;
-  String acct=resolveAccount(s,d.optString("account",""),d.optString("source",""),d.optString("package",""),d.optString("subcategory","").contains("BNPL")?(d.optString("source","")+" "+d.optString("merchant","")):"");
+  String cardHint=d.optString("cardHint","");
+  String prefType="credit".equals(cardHint)?"card":"debit".equals(cardHint)?"bank":"";
+  String acct=resolveAccount(s,d.optString("account",""),d.optString("source",""),d.optString("package",""),d.optString("subcategory","").contains("BNPL")?(d.optString("source","")+" "+d.optString("merchant","")):"",prefType);
   String kind=d.optString("kind","expense");
   String to=d.optString("to","");
-  if(kind.equals("transfer")&&(to.isEmpty()||to.equals(acct))){
-   // A reload / own-account transfer is not spending. Work out both sides, or leave it in Inbox for review.
+  if((kind.equals("transfer")||kind.equals("reload"))&&(to.isEmpty()||to.equals(acct))){
+   // A reload / own-account transfer is not spending. Work out both sides, or record same-account reload cleanly.
    JSONArray accounts=s.getJSONArray("accounts");
    String fromHint=d.optString("transferFromHint","");
    String srcType="";for(int i=0;i<accounts.length();i++)if(accounts.getJSONObject(i).optString("id").equals(acct))srcType=accounts.getJSONObject(i).optString("type");
    if(!fromHint.isEmpty()&&(d.optBoolean("reload")||"wallet".equals(srcType))){
     String fundedBy=Finance.matchAccountByName(accounts,fromHint,"",acct);
-    if(!fundedBy.isEmpty()){to=acct;acct=fundedBy;}
+    if(!fundedBy.isEmpty()){to=acct;acct=fundedBy;kind="transfer";}
+    else if(d.optBoolean("reload")||"reload".equals(kind)){kind="reload";to=acct;}
     else{d.put("reason","Wallet reload from "+fromHint+" detected. Choose the account the money came from; it won't be counted as spending.");return;}
+   }else if((!"wallet".equals(srcType)&&("reload".equals(kind)||d.optBoolean("reload")))||d.optBoolean("walletFundingFromBank")){
+    String hint=d.optString("transferHint","")+" "+d.optString("merchant","");
+    String walletId=Finance.matchAccountByName(accounts,hint,"",acct,"wallet");
+    if(!walletId.isEmpty()){
+     JSONObject wObj=null;try{wObj=Ledger.find(accounts,walletId);}catch(Exception ignored){}
+     if(wObj!=null&&!"wallet".equals(wObj.optString("type"))){
+      String wNm=wObj.optString("name","").toLowerCase(Locale.ROOT);
+      String th=d.optString("transferHint","").toLowerCase(Locale.ROOT);
+      if(th.isEmpty()||!wNm.contains(th))walletId="";
+     }
+    }
+    kind="reload";
+    to=walletId.isEmpty()?acct:walletId;
    }else{
     String hint=d.optString("transferHint","")+" "+d.optString("merchant","");
     String other=Finance.matchAccountByName(accounts,hint,"",acct);
+    boolean hasFundingSource=false;
+    for(int i=0;i<accounts.length();i++){JSONObject a=accounts.getJSONObject(i);if(!a.optString("id").equals(acct)&&("bank".equals(a.optString("type"))||"card".equals(a.optString("type")))){hasFundingSource=true;break;}}
     if(!other.isEmpty()){to=other;}
-    else if(d.optBoolean("reload")&&accounts.length()<=1){kind="reload";to=acct;}
+    else if(d.optBoolean("reload")&&(!hasFundingSource||accounts.length()<=1)){kind="reload";to=acct;}
     else if(d.optBoolean("reload")&&"wallet".equals(srcType)){d.put("reason","Wallet reload detected. Choose the account the money came from; it won't be counted as spending.");return;}
     else{d.put("reason","Looks like a transfer between your own accounts. Choose both accounts; it won't be counted as spending.");return;}
    }
    d.put("to",to);
   }
-  String cat=d.optString("category","Miscellaneous");if(cat.isEmpty()||cat.equals("Other"))cat="Miscellaneous";
+  String cat=d.optString("category","Miscellaneous");if(cat.isEmpty()||cat.equals("Other")||("reload".equals(kind)&&"Miscellaneous".equals(cat)))cat="reload".equals(kind)?"Transfers & top-up":"Miscellaneous";
   String sub=d.optString("subcategory","");
   String dt=d.optString("date",LocalDate.now().toString());
   String merchant=d.optString("merchant","Detected payment");
@@ -677,6 +768,22 @@ public final class Extras {
    String seenFrom=(label==null||label.isEmpty())?pkg:label;
    d.put("state","linked").put("duplicateOf",twinTx).put("transactionId",twinTx).put("reason","Same amount reported by "+twin.optString("source","another app")+" around the same time, so it was not recorded twice. Tap \"Not a duplicate\" if these were separate payments.");
    appendAlsoSeen(s,twinTx,seenFrom);
+   if(d.optBoolean("walletFundingFromBank")){
+    try{
+     JSONObject posted=Ledger.find(s.getJSONArray("transactions"),twinTx);
+     if("reload".equals(posted.optString("kind"))&&posted.optString("account").equals(posted.optString("to"))){
+      String ch=d.optString("cardHint","");
+      String pType="credit".equals(ch)?"card":"debit".equals(ch)?"bank":"";
+      String bankAcct=resolveAccount(s,d.optString("account",""),label,pkg,"",pType);
+      String walletAcct=posted.optString("to");
+      if(!bankAcct.isEmpty()&&!bankAcct.equals(walletAcct)){
+       posted.put("account",bankAcct);
+       JSONArray ps=posted.getJSONArray("postings");
+       if(ps.length()==2){ps.getJSONObject(0).put("account",bankAcct);ps.getJSONObject(1).put("account",walletAcct);}
+      }
+     }
+    }catch(Exception ignored){}
+   }
   }else{
    JSONObject recentTx=findRecentMatchingTx(s,d,eventTime);
    if(recentTx!=null){
@@ -702,11 +809,12 @@ public final class Extras {
      if(reviewTwin!=null){
       linkReviewDraftToPosted(s,reviewTwin,d,postedId);
      }
-     if("transfer".equals(d.optString("kind"))){
+     if("transfer".equals(d.optString("kind"))||"reload".equals(d.optString("kind"))){
       // Also fold any other pending reload-side review draft from another app within 4 minutes.
       for(int i=0;i<drafts.length();i++){
        JSONObject o=drafts.getJSONObject(i);
-       if(o==d||o==reviewTwin||!"review".equals(o.optString("state"))||!"transfer".equals(o.optString("kind"))||!amountsMatchForTwin(o,d))continue;
+       String ok=o.optString("kind");
+       if(o==d||o==reviewTwin||!"review".equals(o.optString("state"))||(!"transfer".equals(ok)&&!"reload".equals(ok))||!amountsMatchForTwin(o,d))continue;
        if(pkg==null||pkg.equals(o.optString("package"))||Math.abs(eventTime-draftEventTime(o))>240_000L)continue;
        linkReviewDraftToPosted(s,o,d,postedId);
       }
@@ -844,7 +952,17 @@ public final class Extras {
   if(kA.equals(kB))return true;
   if(("reload".equals(kA)&&"transfer".equals(kB)&&b.optBoolean("reload"))||("transfer".equals(kA)&&a.optBoolean("reload")&&"reload".equals(kB)))return true;
   if(("shared".equals(kA)&&"expense".equals(kB))||("expense".equals(kA)&&"shared".equals(kB)))return true;
-  boolean trMatch=(("expense".equals(kA)||"shared".equals(kA))&&"transfer".equals(kB))||("transfer".equals(kA)&&("expense".equals(kB)||"shared".equals(kB)));
+  boolean aExp="expense".equals(kA)||"shared".equals(kA),bExp="expense".equals(kB)||"shared".equals(kB);
+  if((aExp&&b.optBoolean("walletFundingFromBank"))||(bExp&&a.optBoolean("walletFundingFromBank"))){
+   JSONObject exp=aExp?a:b,bnk=aExp?b:a;
+   String expM=Finance.normalizeMerchant(exp.optString("merchant",""));
+   // Only merge when the wallet merchant expense already occurred and was NOT funded AFTER an explicit transfer to that wallet.
+   if(!isRailOrGeneric(expM,bnk.optString("source",""),bnk.optString("package",""))&&draftEventTime(exp)<=draftEventTime(bnk)+15_000L){
+    return true;
+   }
+   return false;
+  }
+  boolean trMatch=(aExp&&"transfer".equals(kB))||("transfer".equals(kA)&&bExp);
   if(!trMatch)return false;
   if(a.optBoolean("reload")||b.optBoolean("reload")||"reload".equals(kA)||"reload".equals(kB))return false;
   JSONObject tr="transfer".equals(kA)?a:b,ex="transfer".equals(kA)?b:a;
@@ -921,16 +1039,23 @@ public final class Extras {
   }
   return null;
  }
- private static String resolveAccount(JSONObject s,String preferred,String sourceLabel,String pkg)throws JSONException{return resolveAccount(s,preferred,sourceLabel,pkg,"");}
- private static String resolveAccount(JSONObject s,String preferred,String sourceLabel,String pkg,String railHint)throws JSONException{
-  JSONArray accounts=s.getJSONArray("accounts");
+ private static String resolveAccount(JSONObject s,String preferred,String sourceLabel,String pkg)throws JSONException{return resolveAccount(s,preferred,sourceLabel,pkg,"","");}
+ private static String resolveAccount(JSONObject s,String preferred,String sourceLabel,String pkg,String railHint)throws JSONException{return resolveAccount(s,preferred,sourceLabel,pkg,railHint,"");}
+ private static String resolveAccount(JSONObject s,String preferred,String sourceLabel,String pkg,String railHint,String preferredType)throws JSONException{
+  JSONArray all=s.getJSONArray("accounts");
+  JSONArray active=new JSONArray();
+  for(int i=0;i<all.length();i++){JSONObject a=all.getJSONObject(i);if(!a.optBoolean("archived"))active.put(a);}
+  JSONArray accounts=active.length()>0?active:all;
   if(!preferred.isEmpty())for(int i=0;i<accounts.length();i++)if(preferred.equals(accounts.getJSONObject(i).optString("id")))return preferred;
   if(railHint!=null&&!railHint.isEmpty()){
-   String byRail=Finance.matchAccountByName(accounts,railHint,"");
+   String byRail=Finance.matchAccountByName(accounts,railHint,"","",preferredType);
    if(!byRail.isEmpty())return byRail;
   }
-  String byName=Finance.matchAccountByName(accounts,sourceLabel,pkg);
+  String byName=Finance.matchAccountByName(accounts,sourceLabel,pkg,"",preferredType);
   if(!byName.isEmpty())return byName;
+  if(preferredType!=null&&!preferredType.isEmpty()){
+   for(int i=0;i<accounts.length();i++)if(preferredType.equals(accounts.getJSONObject(i).optString("type")))return accounts.getJSONObject(i).getString("id");
+  }
   String last=s.getJSONObject("settings").optString("lastAccount","");
   if(!last.isEmpty())for(int i=0;i<accounts.length();i++)if(last.equals(accounts.getJSONObject(i).optString("id")))return last;
   return accounts.getJSONObject(0).getString("id");
@@ -957,7 +1082,7 @@ public final class Extras {
   else account=s.getJSONArray("accounts").getJSONObject(0).getString("id");
   String billId=a.optString("billId","").trim();
   if(billId.isEmpty()){try{billId=Ledger.find(s.getJSONArray("debts"),id).optString("billId","");}catch(IllegalArgumentException ignored){}}
-  JSONObject row=new JSONObject().put("id",id).put("name",debtName).put("type",type).put("balance",bal).put("principal",principal).put("minPayment",minPay).put("aprBps",aprBps).put("rateType",rateType).put("dueDay",dueDay).put("account",account);
+  JSONObject row=new JSONObject().put("id",id).put("name",debtName).put("type",type).put("balance",bal).put("principal",principal).put("minPayment",minPay).put("aprBps",aprBps).put("rateType",rateType).put("dueDay",dueDay).put("account",account).put("updatedAt",System.currentTimeMillis());
   if(!billId.isEmpty())row.put("billId",billId);
   Ledger.upsert(s,"debts",row);
   if(a.optBoolean("createReminder"))syncDebtReminder(s,row);
@@ -1562,5 +1687,56 @@ public final class Extras {
   Ledger.post(s,postArgs);
   JSONArray tx=s.getJSONArray("transactions");
   return tx.getJSONObject(tx.length()-1);
+ }
+ private static String csvCell(String s){
+  String v=s==null?"":s;
+  if(v.matches("(?s)^[\\s]*[=+@-].*"))v="'"+v;
+  return "\""+v.replace("\"","\"\"")+"\"";
+ }
+ /** Exports active ledger transactions as an RFC-4180 formula-safe 17-column CSV with LHDN & FX metadata. */
+ public static String exportCsv(JSONObject s,Set<String> onlyIds)throws Exception{
+  StringBuilder b=new StringBuilder("Date,Type,Amount,Currency,Account,Destination,Category,Subcategory,Merchant,Note,Tags,LHDN Relief,LHDN TIN,e-Invoice Ref,Source,Original Currency,Original Amount\r\n");
+  if(s==null)return b.toString();
+  Map<String,String> acctNames=new HashMap<>();
+  JSONArray accts=s.optJSONArray("accounts");
+  if(accts!=null)for(int i=0;i<accts.length();i++){
+   JSONObject ac=accts.getJSONObject(i);
+   acctNames.put(ac.optString("id",""),ac.optString("name",""));
+  }
+  JSONArray tx=s.optJSONArray("transactions");
+  List<JSONObject> rows=new ArrayList<>();
+  if(tx!=null)for(int i=0;i<tx.length();i++){
+   JSONObject t=tx.getJSONObject(i);
+   if(t.optBoolean("voided")||"opening".equals(t.optString("kind")))continue;
+   if(onlyIds!=null&&!onlyIds.contains(t.optString("id")))continue;
+   rows.add(t);
+  }
+  rows.sort((x,y)->{
+   int dc=y.optString("date","").compareTo(x.optString("date",""));
+   return dc!=0?dc:Long.compare(y.optLong("created",0L),x.optLong("created",0L));
+  });
+  for(JSONObject t:rows){
+   String kind=t.optString("kind","");
+   String acctId=t.optString("account",""),destId=t.optString("to","");
+   String acctName=acctNames.getOrDefault(acctId,acctId);
+   String destName=destId.isEmpty()?"":acctNames.getOrDefault(destId,destId);
+   StringBuilder tagsStr=new StringBuilder();
+   JSONArray tags=t.optJSONArray("tags");
+   if(tags!=null)for(int j=0;j<tags.length();j++){
+    String tg=tags.optString(j,"").trim();
+    if(!tg.isEmpty()){if(tagsStr.length()>0)tagsStr.append("; ");tagsStr.append(tg);}
+   }
+   String lhdnRelief=("expense".equals(kind)||"refund".equals(kind))?Finance.taxReliefBucket(t):"";
+   String[] row={
+    t.optString("date",""),kind,BigDecimal.valueOf(t.optLong("amount",0L),2).toPlainString(),"MYR",
+    acctName,destName,t.optString("category",""),t.optString("subcategory",""),
+    t.optString("merchant",""),t.optString("note",""),tagsStr.toString(),lhdnRelief,
+    t.optString("lhdnTin",""),t.optString("lhdnInvoiceRef",""),t.optString("source",""),
+    t.optString("originalCurrency",""),t.optString("originalAmount","")
+   };
+   for(int j=0;j<row.length;j++){if(j>0)b.append(',');b.append(csvCell(row[j]));}
+   b.append("\r\n");
+  }
+  return b.toString();
  }
 }

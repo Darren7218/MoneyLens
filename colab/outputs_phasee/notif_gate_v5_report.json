@@ -1,0 +1,24 @@
+{
+  "stage_seconds": 735.5,
+  "teachers": {
+    "bge_m3_dev_acc": 0.9917,
+    "e5_large_dev_acc": 0.9789,
+    "ensemble_dev_acc": 0.9979,
+    "weights": [
+      0.55,
+      0.45
+    ]
+  },
+  "train_count": 42000,
+  "dev_count": 4700,
+  "num_buckets": 5632,
+  "gz_bytes": 199262,
+  "temperature": 0.85,
+  "dev_metrics_int8": {
+    "accuracy": 0.9574,
+    "trapRejection": 0.9609,
+    "realCaptureRecall": 0.9547,
+    "realKindExact": 0.9519
+  },
+  "blind_exclusion_verified": true
+}

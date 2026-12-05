@@ -35,11 +35,15 @@ public final class Ledger {
     if(Extras.apply(s,action,a)){validate(s);s.put("revision",s.optLong("revision")+1);return s;}
     switch(action){
       case "transaction": post(s,a);break;
-      case "void": {JSONObject t=find(s.getJSONArray("transactions"),a.getString("id"));if(a.optBoolean("restore")&&t.has("replacedBy"))throw new IllegalArgumentException("An edited transaction cannot be restored over its replacement.");boolean restoring=a.optBoolean("restore"),wasVoided=t.optBoolean("voided");if(restoring!=wasVoided)break;if(t.has("billId")){JSONObject bill=null;try{bill=find(s.getJSONArray("bills"),t.getString("billId"));}catch(IllegalArgumentException ignored){}if(bill!=null){String due=t.getString("billDate"),f=bill.optString("frequency",bill.optBoolean("monthly")?"monthly":"once"),next=f.equals("once")?due:Finance.advance(LocalDate.parse(due),f,bill.optInt("anchorDay",LocalDate.parse(due).getDayOfMonth())).toString();if(restoring){if(!bill.getString("date").equals(due)||bill.optBoolean("paid"))throw new IllegalArgumentException("The bill plan has moved on. Restore manually as a new record.");if(f.equals("once"))bill.put("paid",true);else bill.put("date",next);}else if(bill.getString("date").equals(next)){bill.put("date",due).put("paid",false);}}}if(restoring){if(t.has("billId"))Extras.adjustDebtBalance(s,t.optString("billId",""),t,false);}else Extras.adjustDebtBalance(s,"",t,true);t.put("voided",!restoring);break;}
+      case "void": {voidTransaction(s,a);break;}
       case "account": {
         String name=str(a,"name",60),type=a.optString("type","bank");
         if(name.isEmpty()||!Arrays.asList("bank","cash","wallet","card").contains(type))throw new IllegalArgumentException("Choose an account name and type.");
-        String aid=id();s.getJSONArray("accounts").put(new JSONObject().put("id",aid).put("name",name).put("type",type).put("color",a.optString("color","sage")).put("balanceVerified",!a.optString("opening").isEmpty()));
+        String color=a.optString("color","sage");if(!Arrays.asList("sage","blue","peach","purple").contains(color))color="sage";
+        String aid=id();
+        JSONObject acct=new JSONObject().put("id",aid).put("name",name).put("type",type).put("color",color).put("balanceVerified",!a.optString("opening").isEmpty()).put("updatedAt",System.currentTimeMillis());
+        applyAccountCardMeta(acct,a);
+        s.getJSONArray("accounts").put(acct);
         String opening=a.optString("opening","");if(!opening.isEmpty()&&new BigDecimal(opening).signum()!=0){
           long n=minor(opening);if(type.equals("card"))n=-n;
           JSONObject t=new JSONObject().put("id",id()).put("kind","opening").put("account",aid).put("amount",Math.abs(n)).put("date",LocalDate.now().toString()).put("merchant","Opening balance").put("category","Opening balance").put("created",System.currentTimeMillis());
@@ -51,7 +55,7 @@ public final class Ledger {
       case "goal": {
         long target=minor(a.getString("target"));String raw=a.optString("saved","0");long saved=raw.equals("0")||raw.isEmpty()?0:minor(raw);
         String targetDate=a.optString("targetDate","").trim();if(!targetDate.isEmpty())date(targetDate);
-        JSONObject row=new JSONObject().put("id",a.optString("id",id())).put("name",str(a,"name",80)).put("target",target).put("saved",saved);
+        JSONObject row=new JSONObject().put("id",a.optString("id",id())).put("name",str(a,"name",80)).put("target",target).put("saved",saved).put("updatedAt",System.currentTimeMillis());
         if(!targetDate.isEmpty())row.put("targetDate",targetDate);
         upsert(s,"goals",row);break;
       }
@@ -90,6 +94,7 @@ public final class Ledger {
         for(String k:new String[]{"quietEnabled","digest","reminders","budgetAlerts","categoryAlerts","weeklyBudgetNudge","widgetAmounts","captureWhileLocked","autoRecord","captureAllSources","autoOpenOnBoot","alwaysOnScheduler","ecoCapture","anomalyGuard","splitAutoMatch","privacyBlur","backupNudgeDismissed","backupNudgeNotify","correctionLogOptIn"})if(a.has(k))settings.put(k,a.getBoolean(k));
         if(a.has("backupNudgeSnoozeUntil"))settings.put("backupNudgeSnoozeUntil",Math.max(0L,a.getLong("backupNudgeSnoozeUntil")));
         for(String k:new String[]{"quietStart","quietEnd","digestHour"})if(a.has(k)){int v=a.getInt(k);if(v<0||v>23)throw new IllegalArgumentException("Choose an hour from 0 to 23.");settings.put(k,v);}
+        if(a.has("uiScale")){int sc=a.getInt("uiScale");if(!Arrays.asList(90,100,110,120).contains(sc))throw new IllegalArgumentException("Choose a supported display scale.");settings.put("uiScale",sc);}
         if(a.has("threshold")){int v=a.getInt("threshold");if(v<1||v>100)throw new IllegalArgumentException("Threshold must be 1–100%.");settings.put("threshold",v);}break;
       }
       case "source": {
@@ -112,6 +117,45 @@ public final class Ledger {
       default:throw new IllegalArgumentException("Unknown operation.");
     }
     validate(s);s.put("revision",s.optLong("revision")+1);return s;
+  }
+  static void voidTransaction(JSONObject s,JSONObject a)throws Exception{
+    JSONObject t=find(s.getJSONArray("transactions"),a.getString("id"));
+    if(a.optBoolean("restore")&&t.has("replacedBy"))throw new IllegalArgumentException("An edited transaction cannot be restored over its replacement.");
+    boolean restoring=a.optBoolean("restore"),wasVoided=t.optBoolean("voided");
+    if(restoring!=wasVoided)return;
+    if(t.has("billId")){
+      JSONObject bill=null;try{bill=find(s.getJSONArray("bills"),t.getString("billId"));}catch(IllegalArgumentException ignored){}
+      if(bill!=null){
+        String due=t.getString("billDate"),f=bill.optString("frequency",bill.optBoolean("monthly")?"monthly":"once"),next=f.equals("once")?due:Finance.advance(LocalDate.parse(due),f,bill.optInt("anchorDay",LocalDate.parse(due).getDayOfMonth())).toString();
+        if(restoring){
+          if(!bill.getString("date").equals(due)||bill.optBoolean("paid"))throw new IllegalArgumentException("The bill plan has moved on. Restore manually as a new record.");
+          if(f.equals("once"))bill.put("paid",true);else bill.put("date",next);
+        }else if(bill.getString("date").equals(next)){
+          bill.put("date",due).put("paid",false);
+        }
+      }
+    }
+    if(restoring){if(t.has("billId"))Extras.adjustDebtBalance(s,t.optString("billId",""),t,false);}
+    else Extras.adjustDebtBalance(s,"",t,true);
+    t.put("voided",!restoring).put("updatedAt",System.currentTimeMillis());
+  }
+  static void applyAccountCardMeta(JSONObject acct,JSONObject a)throws Exception{
+    if(a.has("creditLimit")){
+      String raw=a.optString("creditLimit","").trim();
+      if(raw.isEmpty()||raw.matches("0+(?:\\.0{1,2})?"))acct.remove("creditLimit");
+      else acct.put("creditLimit",minor(raw));
+    }
+    for(String dk:new String[]{"statementDay","dueDay"}){
+      if(a.has(dk)){
+        String raw=a.optString(dk,"").trim();
+        if(raw.isEmpty()||"0".equals(raw))acct.remove(dk);
+        else{
+          int day;try{day=Integer.parseInt(raw);}catch(NumberFormatException e){throw new IllegalArgumentException("Choose a day from 1 to 31.");}
+          if(day<1||day>31)throw new IllegalArgumentException("Choose a day from 1 to 31.");
+          acct.put(dk,day);
+        }
+      }
+    }
   }
   static JSONObject entry(String account,long amount)throws JSONException{return new JSONObject().put("account",account).put("amount",amount).put("currency","MYR");}
   static void upsert(JSONObject s,String table,JSONObject row)throws JSONException{
@@ -234,5 +278,6 @@ public final class Ledger {
     JSONArray bills=s.getJSONArray("bills");for(int i=0;i<bills.length();i++){JSONObject b=bills.getJSONObject(i);date(b.getString("date"));if(!ac.contains(b.getString("account"))||b.getLong("amount")<=0)throw new IllegalArgumentException("Invalid bill.");}
     JSONObject stSet=s.getJSONObject("settings");int day=stSet.optInt("cycleDay",1);if(day<1||day>31)throw new IllegalArgumentException("Invalid cycle day.");
     if(stSet.has("cycleMode")&&!Arrays.asList("monthly","custom").contains(stSet.optString("cycleMode","")))throw new IllegalArgumentException("Invalid cycle mode.");
+    if(stSet.has("uiScale")&&!Arrays.asList(90,100,110,120).contains(stSet.optInt("uiScale",100)))throw new IllegalArgumentException("Invalid display scale.");
   }
 }

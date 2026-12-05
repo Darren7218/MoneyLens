@@ -71,8 +71,8 @@ public class MoneyWidget extends AppWidgetProvider {
           Map<SizeF, RemoteViews> sizes = new LinkedHashMap<>();
           sizes.put(new SizeF(110f, 40f), buildTier(c, model, style, "compact"));
           sizes.put(new SizeF(110f, 105f), buildTier(c, model, style, "medium"));
-          sizes.put(new SizeF(240f, 105f), buildTier(c, model, style, "wide"));
-          sizes.put(new SizeF(240f, 225f), buildTier(c, model, style, "large"));
+          sizes.put(new SizeF(220f, 105f), buildTier(c, model, style, "wide"));
+          sizes.put(new SizeF(220f, 175f), buildTier(c, model, style, "large"));
           m.updateAppWidget(id, new RemoteViews(sizes));
         } else {
           Bundle opts = m.getAppWidgetOptions(id);
@@ -265,8 +265,8 @@ public class MoneyWidget extends AppWidgetProvider {
           Map<SizeF, RemoteViews> sizes = new LinkedHashMap<>();
           sizes.put(new SizeF(110f, 40f), buildTier(c, model, style, "compact"));
           sizes.put(new SizeF(110f, 105f), buildTier(c, model, style, "medium"));
-          sizes.put(new SizeF(240f, 105f), buildTier(c, model, style, "wide"));
-          sizes.put(new SizeF(240f, 225f), buildTier(c, model, style, "large"));
+          sizes.put(new SizeF(220f, 105f), buildTier(c, model, style, "wide"));
+          sizes.put(new SizeF(220f, 175f), buildTier(c, model, style, "large"));
           m.updateAppWidget(id, new RemoteViews(sizes));
         } else {
           Bundle opts = m.getAppWidgetOptions(id);

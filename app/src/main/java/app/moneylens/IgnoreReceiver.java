@@ -86,11 +86,13 @@ public final class IgnoreReceiver extends BroadcastReceiver {
             Vault.command(c,"quickNote",new JSONObject().put("id",noteTxId).put("note",note));
             MoneyWidget.refresh(c);
             MainActivity.notifyCaptured();
+            KeepAliveService.refreshNotification(c);
           }
         }else if(txId!=null&&!txId.isEmpty()){
           Vault.command(c,"void",new JSONObject().put("id",txId));
           MoneyWidget.refresh(c);
           MainActivity.notifyCaptured();
+          KeepAliveService.refreshNotification(c);
           NotificationManager nm=c.getSystemService(NotificationManager.class);
           if(nm!=null)nm.cancel(KeepAliveService.QUICK_FEEDBACK_ID);
         }else if(id!=null&&!id.isEmpty()){

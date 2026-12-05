@@ -47,6 +47,63 @@ const defaultSubcategories={
 let state=null,status={},page='home',planTab='budgets',filter='all',query='',monthOffset=0,modalContext={},pending=new Map(),seq=0,busy=false,apps=[];
 let reportData=window.MONEYLENS_REPORT||null,importPreview=[],importInfo=null,advancedFilters={},debtStrategy='avalanche';
 let searchState={query:'',ids:null,matches:{},parsedFilters:null,semanticUsed:false,seq:0,timer:null};
+let txPageLimit=60,txSelectMode=false,selectedTxIds=new Set(),lastBulkVoidIds=[];
+
+function clampDayIso(y,m1,day){
+  const maxD=new Date(y,m1,0).getDate();
+  const d=Math.max(1,Math.min(day,maxD));
+  return `${y}-${String(m1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+function isoAddDays(iso,delta){
+  const dt=new Date(iso+'T00:00:00');dt.setDate(dt.getDate()+delta);
+  return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+}
+function cardCycleMetrics(a){
+  const bal=balance(a.id),owed=bal<0?-bal:0,limit=Number(a.creditLimit||0);
+  const available=limit>0?Math.max(0,limit-owed):0,utilPct=limit>0?Math.min(100,Math.round(owed*100/limit)):0;
+  const tIso=today(),[y,m]=tIso.split('-').map(Number);
+  const prevYm=m===1?[y-1,12]:[y,m-1],nextYm=m===12?[y+1,1]:[y,m+1];
+  let cycleStart='',cycleEnd='',cycleSpend=0;
+  const sDay=Number(a.statementDay||0);
+  if(sDay>=1&&sDay<=31){
+    const stmtThis=clampDayIso(y,m,sDay);
+    if(tIso>=stmtThis){
+      cycleStart=stmtThis;
+      cycleEnd=isoAddDays(clampDayIso(nextYm[0],nextYm[1],sDay),-1);
+    }else{
+      cycleStart=clampDayIso(prevYm[0],prevYm[1],sDay);
+      cycleEnd=isoAddDays(stmtThis,-1);
+    }
+    for(const t of validTx()){
+      if(t.account!==a.id||t.date<cycleStart||t.date>cycleEnd)continue;
+      if(t.kind==='expense'||t.kind==='shared')cycleSpend+=expense(t);
+      else if(t.kind==='refund')cycleSpend-=t.amount;
+    }
+    cycleSpend=Math.max(0,cycleSpend);
+  }
+  let nextDueDate='',daysToDue=-1;
+  const dDay=Number(a.dueDay||0);
+  if(dDay>=1&&dDay<=31){
+    const dueThis=clampDayIso(y,m,dDay);
+    nextDueDate=dueThis>=tIso?dueThis:clampDayIso(nextYm[0],nextYm[1],dDay);
+    daysToDue=Math.round((new Date(nextDueDate+'T00:00:00')-new Date(tIso+'T00:00:00'))/86400000);
+  }
+  return {owed,limit,available,utilPct,cycleStart,cycleEnd,cycleSpend,nextDueDate,daysToDue};
+}
+
+function activeAccounts(){
+  const act=(state?.accounts||[]).filter(a=>!a.archived);
+  return act.length?act:(state?.accounts||[]);
+}
+function accountOptions(selectedId=''){
+  const act=activeAccounts();
+  const rows=act.map(a=>[a.id,a.name]);
+  if(selectedId&&!rows.some(r=>r[0]===selectedId)){
+    const arch=(state?.accounts||[]).find(a=>a.id===selectedId);
+    if(arch)rows.push([arch.id,`${arch.name} (${tr('Archived')})`]);
+  }
+  return rows;
+}
 
 function activeCategories(){
   const hidden=new Set(((state?.settings?.hiddenCategories)||[]).map(x=>String(x).toLowerCase()));
@@ -64,7 +121,7 @@ function subcategoriesFor(catName){
 }
 function subcatOptions(catName,selected=''){
   const list=subcategoriesFor(catName);
-  const rows=[['','None / General'],...list.map(s=>[s,s])];
+  const rows=[['',tr('None / General')],...list.map(s=>[s,s])];
   if(selected&&!rows.some(r=>r[0]===selected))rows.push([selected,selected]);
   return options(rows,selected);
 }
@@ -75,9 +132,14 @@ const select=(label,name,rows,selected)=>`<div><label for="f-${name}">${label}</
 const check=(label,name,checked=false)=>`<label class="check-row"><input type="checkbox" name="${name}" ${checked?'checked':''}>${label}</label>`;
 const actionButton=(label,action,id='',cls='secondary')=>`<button type="button" class="btn ${cls} small" data-action="${action}" data-id="${esc(id)}">${label}</button>`;
 const dockTile=(label,action,ico,tone='sage')=>`<button type="button" class="dock-tile" data-action="${action}"><div class="icon-bg ${tone}">${icon(ico)}</div><span>${esc(label)}</span></button>`;
-const acctSelect=(selected)=>select('Account','account',state.accounts.map(a=>[a.id,a.name]),selected||state.settings.lastAccount||state.accounts[0].id);
-const categorySelect=(selected)=>select('Category','category',activeCategories().map(c=>[c[0],tr(c[0])]),selected||state.settings.lastCategory||'Miscellaneous');
-const subcategorySelect=(catName,selected='')=>`<div><label for="f-subcategory">Subcategory</label><select id="f-subcategory" name="subcategory">${subcatOptions(catName,selected)}</select></div>`;
+const acctSelect=(selected)=>{
+  const rows=accountOptions(selected);
+  const act=activeAccounts();
+  const defId=(selected&&rows.some(r=>r[0]===selected))?selected:(act.some(a=>a.id===state?.settings?.lastAccount)?state.settings.lastAccount:(act[0]?.id||rows[0]?.[0]||''));
+  return select(tr('Account'),'account',rows,defId);
+};
+const categorySelect=(selected)=>select(tr('Category'),'category',activeCategories().map(c=>[c[0],tr(c[0])]),selected||state.settings.lastCategory||'Miscellaneous');
+const subcategorySelect=(catName,selected='')=>`<div><label for="f-subcategory">${esc(tr('Subcategory'))}</label><select id="f-subcategory" name="subcategory">${subcatOptions(catName,selected)}</select></div>`;
 const formFooter=(text='Save')=>`<div class="error" role="alert"></div><button class="btn" type="submit">${text}</button>`;
 
 function account(id){return state.accounts.find(a=>a.id===id)||{name:tr('Unknown account'),type:'bank'}}
@@ -370,4 +432,11 @@ function computeLocalBackupNudge(st=state,meta=status,nowMs=Date.now()){
     daysSinceBackup,
     reason:backupMs<=0?'never':(needsBackup?'stale':'fresh')
   };
+}
+function offlineBackupFreshness(st=state,meta=status){
+  const enabled=!!meta?.googleBackupEnabled||!!meta?.driveSyncLinked;
+  const lastMs=Math.max(Number(meta?.googleBackupUpdatedAt||0),Number(meta?.driveSyncAt||0));
+  const txs=(st?.transactions||[]).filter(t=>!t.voided&&t.kind!=='opening');
+  const unsynced=enabled?txs.filter(t=>(Number(t.created||0)>lastMs)||lastMs<=0).length:0;
+  return {enabled,lastMs,unsynced};
 }

@@ -1,0 +1,51 @@
+
+=== [F1] NotificationGate v5.1 (Balanced Income/Expense + Guarded Synth) ===
+[NG5.1 Data] train=42000 llm_tr=3715 (capped {'transfer': 350, 'reload': 350}) dev=4600
+/usr/local/lib/python3.13/dist-packages/huggingface_hub/constants.py:302: FutureWarning: The `HF_HUB_ENABLE_HF_TRANSFER` environment variable is deprecated as 'hf_transfer' is not used anymore. Please use `HF_XET_HIGH_PERFORMANCE` instead to enable high performance transfer with Xet. Visit https://huggingface.co/docs/huggingface_hub/package_reference/environment_variables#hfxethighperformance for more details.
+  warnings.warn(
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/391 [00:00<?, ?it/s]Loading weights: 100%|██████████| 391/391 [00:00<00:00, 15941.88it/s]
+[BAAI/bge-m3 ep 1/3] dev_acc=0.9593
+[BAAI/bge-m3 ep 2/3] dev_acc=0.9398
+[BAAI/bge-m3 ep 3/3] dev_acc=0.9574
+Loading weights:   0%|          | 0/391 [00:00<?, ?it/s]Loading weights: 100%|██████████| 391/391 [00:00<00:00, 6593.23it/s]
+[intfloat/multilingual-e5-large ep 1/3] dev_acc=0.9659
+[intfloat/multilingual-e5-large ep 2/3] dev_acc=0.9754
+[intfloat/multilingual-e5-large ep 3/3] dev_acc=0.9689
+[NG5.1 Teachers] bge=0.9593 e5=0.9754 fused_dev=0.9739
+[NG5.1 QAT seed=20261205] best_dev_score=0.4537
+[NG5.1 QAT seed=20261203] best_dev_score=0.4615
+[NG5.1 QAT seed=1337] best_dev_score=0.4541
+[F1 DONE] gz=199,216 B | dev={"accuracy": 0.9646, "trapRejection": 0.9745, "realCaptureRecall": 0.954, "realKindExact": 0.9482, "incomeAcc": 1.0, "expenseAcc": 0.9228}
+
+=== [F2] Foundry v8.1 (Balanced v6 View Weights + 750 OOD Cap + s1_drop_rate=0.35) ===
+[Foundry v8.1] base=37154 v6=7538 v7=2091 v8_in=3871 ood_tr=1650 ood_cal=240
+Loading weights:   0%|          | 0/391 [00:00<?, ?it/s]Loading weights: 100%|██████████| 391/391 [00:00<00:00, 17114.78it/s]
+[BAAI/bge-m3] Epoch 1/3: cal raw subcat=0.8263 macro_f1=0.7615 nll=0.7685
+[BAAI/bge-m3] Epoch 2/3: cal raw subcat=0.8467 macro_f1=0.791 nll=0.6573
+[BAAI/bge-m3] Epoch 3/3: cal raw subcat=0.8498 macro_f1=0.7917 nll=0.6375
+Loading weights:   0%|          | 0/391 [00:00<?, ?it/s]Loading weights: 100%|██████████| 391/391 [00:00<00:00, 6045.98it/s]
+[intfloat/multilingual-e5-large] Epoch 1/3: cal raw subcat=0.8127 macro_f1=0.733 nll=0.8421
+[intfloat/multilingual-e5-large] Epoch 2/3: cal raw subcat=0.848 macro_f1=0.7828 nll=0.6598
+[intfloat/multilingual-e5-large] Epoch 3/3: cal raw subcat=0.8616 macro_f1=0.802 nll=0.6163
+[HighDim-300k-OOF] Finished 5-fold on GPU in 59.1s
+[Ensemble Blend w=[0.259, 0.2588, 0.4822]] v4_test={'raw_only': {'cat_acc': 0.9328, 'subcat_acc': 0.906, 'subcat_macro_f1': 0.8866, 'nll': 0.3938, 'ece': 0.0495, 'brier': 0.1399}, 'with_merchant': {'cat_acc': 0.9757, 'subcat_acc': 0.9564, 'subcat_macro_f1': 0.9533, 'nll': 0.1749, 'ece': 0.0306, 'brier': 0.0701}} v5_hard={'raw_only': {'cat_acc': 0.8738, 'subcat_acc': 0.8445, 'subcat_macro_f1': 0.8353, 'nll': 0.7018, 'ece': 0.0203, 'brier': 0.2003}, 'with_merchant': {'cat_acc': 0.9413, 'subcat_acc': 0.9206, 'subcat_macro_f1': 0.9166, 'nll': 0.3602, 'ece': 0.0286, 'brier': 0.1209}}
+[Stage1-v6 svc_bal_C0.30] cal_f1=0.8307 cal_nll=0.4329 T=0.138
+[Stage1-v6 distill_kl_a0.45] cal_f1=0.8275 cal_nll=0.4737 T=0.739
+[Stage1-v6 distill_kl_a0.55] cal_f1=0.8308 cal_nll=0.4702 T=0.734
+[Stage1-v6 WINNER] distill_kl_a0.55 (downweighted=77)
+[Reranker Ep 6/24 QAT=False] INT8 cal subcat=0.8748 macro_f1=0.8167 nll=0.5592 bytes=1346183
+[Reranker Ep 12/24 QAT=False] INT8 cal subcat=0.8665 macro_f1=0.8072 nll=0.5742 bytes=1344987
+[Reranker Ep 18/24 QAT=False] INT8 cal subcat=0.865 macro_f1=0.806 nll=0.5748 bytes=1344197
+[Reranker Ep 20/24 QAT=True] INT8 cal subcat=0.8659 macro_f1=0.8071 nll=0.5749 bytes=1344059
+[Reranker Ep 22/24 QAT=True] INT8 cal subcat=0.8665 macro_f1=0.8073 nll=0.5712 bytes=1344098
+[Reranker Ep 24/24 QAT=True] INT8 cal subcat=0.8653 macro_f1=0.8076 nll=0.5733 bytes=1344076
+[Reranker Ep 6/24 QAT=False] INT8 cal subcat=0.9892 macro_f1=0.9794 nll=0.0516 bytes=1345963
+[Reranker Ep 12/24 QAT=False] INT8 cal subcat=0.9917 macro_f1=0.9846 nll=0.0382 bytes=1344786
+[Reranker Ep 18/24 QAT=False] INT8 cal subcat=0.9926 macro_f1=0.9885 nll=0.0306 bytes=1344204
+[Reranker Ep 20/24 QAT=True] INT8 cal subcat=0.9926 macro_f1=0.9883 nll=0.0309 bytes=1344120
+[Reranker Ep 22/24 QAT=True] INT8 cal subcat=0.9935 macro_f1=0.9894 nll=0.0302 bytes=1344037
+[Reranker Ep 24/24 QAT=True] INT8 cal subcat=0.9932 macro_f1=0.9887 nll=0.0302 bytes=1344105
+[F2 DONE] Foundry v8.1: {"total_seconds": 9905.3, "v6_synth_used": 7538, "v7_synth_used": 2091, "v8_in_kept": 3871, "v8_ood_train_used": 1650, "ensemble": {"weights": [0.259, 0.2588, 0.4822], "individual_temps": [0.9342, 0.9874, 0.6513], "v3_holdout": {"raw_only": {"cat_acc": 0.9427, "subcat_acc": 0.9167, "subcat_macro_f1": 0.9035, "nll": 0.3287, "ece": 0.0515, "brier": 0.1285}, "with_merchant": {"cat_acc": 0.9505, "subcat_acc": 0.9219, "subcat_macro_f1": 0.9069, "nll": 0.3264, "ece": 0.0409, "brier": 0.1243}}, "v4_test": {"raw_only": {"cat_acc": 0.9328, "subcat_acc": 0.906, "subcat_macro_f1": 0.8866, "nll": 0.3938, "ece": 0.0495, "brier": 0.1399}, "with_merchant": {"cat_acc": 0.9757, "subcat_acc": 0.9564, "subcat_macro_f1": 0.9533, "nll": 0.1749, "ece": 0.0306, "brier": 0.0701}}, "v5_hard_test": {"raw_only": {"cat_acc": 0.8738, "subcat_acc": 0.8445, "subcat_macro_f1": 0.8353, "nll": 0.7018, "ece": 0.0203, "brier": 0.2003}, "with_merchant": {"cat_acc": 0.9413, "subcat_acc": 0.9206, "subcat_macro_f1": 0.9166, "nll": 0.3602, "ece": 0.0286, "brier": 0.1209}}}, "stage1_prod_gz": 975967, "stage1_prod_features": 26047, "stage1_cal_metrics": {"cat_acc": 0.9138, "subcat_acc": 0.8952, "subcat_macro_f1": 0.8454, "nll": 0.4934, "ece": 0.1042, "brier": 0.1799}, "stage2_prod_gz": 1344036, "stage2_temp": 0.8384, "stage2_ood_thresh": 0.18, "stage2_best_cal_macro_f1": 0.8167, "zero_holdout_leakage": true}
+
+PHASE F RUN DONE in 13186.0s! errors=[]

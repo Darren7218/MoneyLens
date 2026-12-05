@@ -74,8 +74,8 @@ public final class PaymentParser {
   private static final Pattern VERBLESS_PREP=Pattern.compile("(?i)(?:RM|MYR)\\s*"+NUM+"\\)?(?:\\s+(?:at|to|di|kepada)\\s+|[ \\t]*[@\\-\\u2013\\u2014][ \\t]*)([\\p{L}0-9][\\p{L}0-9 &'._/()#,+*-]{1,79})");
   private static final Pattern VERBLESS_CAPS=Pattern.compile("(?:RM|MYR)\\s*"+NUM+"\\s+([A-Z0-9][A-Z0-9&'._/()#+*-]*(?:[ ]+[A-Z0-9&'._/()#+*-]+){0,6})");
   private static final Pattern GATEWAY_PREFIX=Pattern.compile("(?im)(?:^|\\b)(?:pay|dnqr|fpx|shopeepay|shopeep|spaylater|spay|ipay88|razerms|tngd?|mydebit|cimbl|visa|mc|pos|qr|grab|billplz|curlec|molpay|senangpay|revpay|stripe|adyen|duitnow|boost|gxbank|aeon|ryt|toyyibpay|fiuu)\\*\\s*([\\p{L}0-9][^\\r\\n]{1,70})");
-  private static final Pattern CJK_COMPLETED=Pattern.compile("(?:已支付|付款成功|支付成功|到账成功|转账成功|充值成功|已完成|完成支付|完成充值|成功完成|收到|(?<!即将)扣款|已消费|已退款|退款成功|退款到账|已退回|已为[^\\r\\n]{1,32}充值)");
-  private static final Pattern CJK_TRIGGER=Pattern.compile("(?:已支付|付款成功|支付成功|到账成功|转账成功|充值成功|已完成|完成支付|完成充值|成功完成|收到|(?<!即将)扣款|已消费|令吉|已退款|退款成功|退款到账|已退回|已为[^\\r\\n]{1,32}充值)");
+  private static final Pattern CJK_COMPLETED=Pattern.compile("(?:已支付|付款成功|支付成功|到账成功|转账成功|已转账|转至|已转至|转账到|充值成功|已完成|完成支付|完成充值|成功完成|收到|(?<!即将)扣款|已消费|已退款|退款成功|退款到账|原路退回|已退回|已返还|已为[^\\r\\n]{1,32}充值)");
+  private static final Pattern CJK_TRIGGER=Pattern.compile("(?:已支付|付款成功|支付成功|到账成功|转账|转出|转至|划转|汇款|充值|储值|已完成|完成支付|完成充值|成功完成|收到|(?<!即将)扣款|已消费|令吉|退款|退回|返还|已为[^\\r\\n]{1,32}充值)");
   /** Security advice footers ("Never share your TAC/OTP") are removed before any filtering. */
   private static final Pattern FOOTER=Pattern.compile("(?i)\\b(?:never|do\\s+not|don'?t|jangan)\\s+(?:share|disclose|reveal|give|kongsi|dedahkan|berikan)\\b[^.!\\n]*");
   private static final Pattern EXCLUDE_BEFORE=Pattern.compile("(?i)\\b(?:balance|bal|baki|limit|cashback|cash\\s+back|reward|rewards|points|pts|rebate|earned|earn|available|avail|remaining|outstanding|saved|worth|up\\s+to|min(?:imum)?\\s+spend)\\b[^0-9]*$");
@@ -83,17 +83,18 @@ public final class PaymentParser {
   private static final Pattern TOTAL_BEFORE=Pattern.compile("(?i)\\b(?:total|jumlah(?:\\s+(?:perlu\\s+)?dibayar|\\s+bayaran|\\s+keseluruhan)?|grand\\s+total|amount\\s+paid|bayaran\\s+jumlah)\\b[^0-9a-z\\r\\n]*$");
   private static final Pattern PAY_BEFORE=Pattern.compile("(?i)\\b(?:paid|pay|payment|repayment|spent|charged|deducted|debited|purchase|purchased|amount|total|of|transfer|transferred|received|credited|refund|refunded|bayaran|dibayar|potongan|sebanyak|deduction|sale)\\b[^0-9a-z]*$");
   private static final Pattern PAY_AFTER=Pattern.compile("(?i)^(?:\\s*(?:at|to|di|kepada|has\\s+been|was|deducted|charged|paid|debited|processed|confirmed|settled)\\b|[ \\t]*[@\\-\\u2013\\u2014])");
-  private static final Pattern P_HARD_FAIL_EN=Pattern.compile("\\b(declined|failed|unsuccessful|gagal|rejected|tidak\\s+berjaya|tidak\\s+diluluskan|tidak\\s+dapat\\s+diproses|gagal\\s+diproses|transaksi\\s+ditolak|bayaran\\s+ditolak|permintaan\\s+ditolak|had\\s+(?:transaksi\\s+|harian\\s+)?melebihi|melebihi\\s+had|kad\\s+disekat|akaun\\s+disekat|baki\\s+tidak\\s+mencukupi|insufficient\\s+(?:funds|balance)|unable\\s+to\\s+process)\\b");
-  private static final Pattern P_HARD_FAIL_CJK=Pattern.compile("(?:扣款失败|付款失败|支付失败|未扣款|余额不足|已被拒绝|交易失败)");
-  private static final Pattern P_CANCELLED_EN=Pattern.compile("\\b(cancelled|canceled|dibatalkan)\\b");
+  private static final Pattern P_HARD_FAIL_EN=Pattern.compile("\\b(declined|failed|unsuccessful|not\\s+(?:successful|completed|approved)|rejected|tidak\\s+berjaya|tak\\s+berjaya|belum\\s+berjaya|tidak\\s+selesai|tidak\\s+diluluskan|tidak\\s+dapat\\s+diproses|tidak\\s+dapat\\s+diselesaikan|gagal(?:\\s+diproses)?|transaksi\\s+tidak\\s+dapat\\s+dilengkapkan|pembayaran\\s+tidak\\s+berjaya|bayaran\\s+gagal|akaun\\s+anda\\s+tidak\\s+mempunyai\\s+baki|tiada\\s+(?:potongan|caj)|not\\s+deducted|no\\s+amount\\s+(?:was\\s+)?deducted|could\\s+not\\s+be\\s+(?:processed|completed)|cannot\\s+be\\s+processed|transaksi\\s+ditolak|bayaran\\s+ditolak|permintaan\\s+ditolak|ditolak(?!\\s+dari(?:pada)?)|had\\s+(?:transaksi\\s+|harian\\s+)?melebihi|melebihi\\s+had|exceeded(?:\\s+your)?\\s+(?:daily\\s+|card\\s+|transaction\\s+)?limit|kad\\s+disekat|akaun\\s+disekat|baki\\s+tidak\\s+mencukupi|tidak\\s+mencukupi|insufficient\\s+(?:funds|balance)|unable\\s+to\\s+process|timed?\\s+out|(?:kad|sesi|otp|tac)\\s+tamat\\s+tempoh|invalid\\s+(?:card|pin|cvv))\\b");
+  private static final Pattern P_HARD_FAIL_CJK=Pattern.compile("(?:扣款失败|付款失败|支付失败|未扣款|余额不足|已被拒绝|交易失败|未能完成|已超时)");
+  private static final Pattern P_CANCELLED_EN=Pattern.compile("\\b(cancelled|canceled|dibatalkan|terbatal)\\b");
   private static final Pattern P_CANCELLED_CJK=Pattern.compile("(?:已取消|交易已取消)");
-  private static final Pattern P_REFUND_DONE_EN=Pattern.compile("\\b(refund(?:ed)?|credited(?:\\s+back)?|pulangan(?:\\s+(?:bayaran|wang|tunai|dana))?|bayaran\\s+balik(?!\\s+(?:pinjaman|loan|ptptn|hutang|pembiayaan|ansuran|kredit))|dikembalikan|dipulangkan)\\b");
-  private static final Pattern P_REFUND_DONE_CJK=Pattern.compile("(?:已退款|退款成功|退款到账)");
+  private static final Pattern P_REFUND_DONE_EN=Pattern.compile("\\b(refund(?:ed|s)?|reversal|reversed|chargeback|credited(?:\\s+(?:back|semula))?|dikreditkan\\s+semula|kredit\\s+semula|returned\\s+to|pulangan(?:\\s+(?:bayaran|wang|tunai|dana))?|bayaran\\s+balik(?!\\s+(?:pinjaman|loan|ptptn|hutang|pembiayaan|ansuran|kredit))|dikembalikan|dipulangkan)\\b");
+  private static final Pattern P_REFUND_DONE_CJK=Pattern.compile("(?:已退款|退款成功|退款到账|退款已到账|原路退回|已退回|已返还|收到[^\\r\\n]{0,40}退款)");
   private static final Pattern P_OTP_CODE_PROMPT=Pattern.compile("(?:\\b(?:otp|tac|pac|3ds|3d.?secure)\\b[:\\s-]*(?:is\\s+|no\\.?\\s*)?[0-9]{4,8}\\b|\\b[0-9]{4,8}\\s+(?:is\\s+your|untuk\\s+pengesahan)\\s+(?:otp|tac|3ds|code|kod)\\b|\\b(?:enter|key\\s+in|masukkan)\\s+(?:your\\s+)?(?:otp|tac|3ds|code|kod)\\b|\\b(?:kod\\s+pengesahan|kod\\s+keselamatan|pengesahan\\s+pembayaran|sila\\s+sahkan|sahkan\\s+pembayaran)\\b)");
   private static final Pattern P_OTP_CODE_CJK=Pattern.compile("(?:验证码|动态口令|动态码|安全码)");
   private static final Pattern P_OTP_ANY=Pattern.compile("\\b(otp|tac|3ds|3d.?secure|one.?time\\s+(?:pin|password|passcode)|verification\\s+code|security\\s+code|kod\\s+pengesahan|kod\\s+keselamatan|pengesahan\\s+pembayaran|sila\\s+sahkan|sahkan\\s+pembayaran)\\b");
-  private static final Pattern P_OTP_PASSIVE_DONE=Pattern.compile("\\b(?:(?:approved|verified|authenticated|authori[sz]ed)\\s+(?:via|with|by)\\s+(?:3ds|3d.?secure|secure2u|otp|tac)|(?:3ds|3d.?secure|tac|otp|secure2u)\\s+(?:verified|authenticated|approved|authori[sz]ed))\\b");
-  private static final Pattern P_STRONG_COMPLETED=Pattern.compile("(?:\\byou have paid\\b|\\bpaid\\b|\\bsuccessful\\b|\\bsuccessfully\\b|\\bsucceeded\\b|\\bcompleted\\b|\\bconfirmed\\b|\\bsettled\\b|\\bprocessed\\b|\\bapproved\\b|\\bdonated\\b|\\bdeducted\\b|\\bcharged\\b|\\bdebited\\b|\\bcredited\\b|\\bdikreditkan\\b|\\breceived\\b|\\brepaid\\b|(?<!tidak\\s)\\bberjaya\\b|\\bditerima\\b|\\bmenerima\\b|\\bdibayar\\b|\\bmembayar\\b|\\bselesai\\b|\\blulus\\b|(?<!not\\s)(?<!pre-)(?<!pre\\s)\\bauthori[sz]ed\\s+(?:a\\s+payment|via\\s+(?:3ds|3d.?secure|secure2u|otp|tac))\\b|\\bspent\\b|\\brefunded\\b|\\breversed\\b|\\bchargeback\\b|\\bcredited\\s+back\\b|\\bdikembalikan\\b|\\bdipulangkan\\b|\\bbayaran\\s+balik\\b|\\bpulangan\\s+(?:bayaran|wang|tunai|dana)\\b|\\brefund\\s+(?:of\\s+(?:rm|myr)|from|processed|completed|issued|approved)\\b)");
+  private static final Pattern P_OTP_PASSIVE_DONE=Pattern.compile("\\b(?:(?:approved|verified|authenticated|authori[sz]ed)\\s+(?:via|with|by)\\s+(?:3ds|3d.?secure|secure2u|otp|tac)|(?:3ds|3d.?secure|tac|otp|secure2u)\\s+(?:verified|authenticated|approved|authori[sz]ed|terverifikasi|disahkan|diluluskan)|(?:disahkan|terverifikasi|diluluskan)\\s+(?:melalui|dengan|oleh)\\s+(?:3ds|3d.?secure|secure2u|otp|tac))\\b");
+  private static final Pattern P_OTP_PASSIVE_DONE_CJK=Pattern.compile("(?:(?:已通过|通过|完成)\\s*(?:3DS|3D.?Secure|OTP|TAC)\\s*(?:验证|认证|授权)|(?:3DS|3D.?Secure)\\s*(?:已验证|验证通过|已授权|已批准))");
+  private static final Pattern P_STRONG_COMPLETED=Pattern.compile("(?:\\byou have paid\\b|\\bpaid\\b|(?<!not\\s)\\bsuccessful\\b|\\bsuccessfully\\b|\\bsucceeded\\b|(?<!not\\s)\\bcompleted\\b|\\bconfirmed\\b|\\bsettled\\b|\\bprocessed\\b|(?<!not\\s)\\bapproved\\b|\\bdonated\\b|(?<!not\\s)\\bdeducted\\b|\\bcharged\\b|\\bdebited\\b|\\bcredited\\b|\\bdikreditkan\\b|\\breceived\\b|\\brepaid\\b|(?<!tidak\\s)(?<!tak\\s)(?<!belum\\s)\\bberjaya\\b|\\bditerima\\b|\\bmenerima\\b|\\bdibayar\\b|\\bmembayar\\b|(?<!tidak\\s)(?<!belum\\s)\\bselesai\\b|\\blulus\\b|(?<!not\\s)(?<!pre-)(?<!pre\\s)\\bauthori[sz]ed\\s+(?:a\\s+payment|via\\s+(?:3ds|3d.?secure|secure2u|otp|tac))\\b|\\bspent\\b|\\brefunded\\b|\\breversed\\b|\\breversal\\b|\\bchargeback\\b|\\bcredited\\s+(?:back|semula)\\b|\\bdikembalikan\\b|\\bdipulangkan\\b|\\bbayaran\\s+balik\\b|\\bpulangan\\s+(?:bayaran|wang|tunai|dana)\\b|\\brefund\\s+(?:of\\s+(?:rm|myr)|from|processed|completed|issued|approved)\\b)");
   private static final Pattern P_PROMO_EN=Pattern.compile("\\b(voucher|baucar|kupon|promo|promosi|promotion|discount|diskaun|tawaran|offer|deal|deals|lucky\\s+draw|cabutan\\s+bertuah|win|redeem|claim\\s+now|get\\s+up\\s+to|enjoy|limited\\s+time|flash\\s+sale|min(?:imum)?\\s+spend|perbelanjaan\\s+minimum|menanti\\s+anda|untuk\\s+dapatkan)\\b");
   private static final Pattern P_PROMO_CJK=Pattern.compile("(?:优惠券|代金券|促销|立减|满[0-9]+减)");
   private static final Pattern P_SPEND_PROMO_TRAP=Pattern.compile("\\b(?:belanja|spend)\\b[^\\r\\n]*?\\b(?:untuk\\s+dapatkan|to\\s+(?:get|earn|win|receive)|rebat|cashback|rebate|voucher|baucar)\\b");
@@ -102,12 +103,12 @@ public final class PaymentParser {
   private static final Pattern P_PENDING_EN=Pattern.compile("\\b(pending|processing|pre.?authori[sz]ation|awaiting|pegangan\\s+sementara|sedang\\s+diproses|pra.?kebenaran|tertunda)\\b");
   private static final Pattern P_PENDING_CJK=Pattern.compile("(?:待处理|预授权|处理中|冻结中|即将扣款)");
   private static final Pattern P_PENDING_REQ=Pattern.compile("\\b(requested|scheduled|menunggu)\\b");
-  private static final Pattern P_BILL_REMINDER_EN=Pattern.compile("\\b(peringatan\\s+bil|tarikh\\s+akhir|akan\\s+tamat\\s+tempoh|bayaran\\s+minimum|penyata\\s+(?:bulanan|anda)|monthly\\s+statement|statement\\s+balance|statement\\b[^\\r\\n]*?\\bis\\s+ready|payment\\s+reminder|bill\\s+reminder|minimum\\s+payment|pay\\s+before\\s+due|avoid\\s+late\\s+fee|elak(?:kan)?\\s+caj\\s+lewat|(?:will\\s+be|is)\\s+due\\s+on|due\\s+(?:tomorrow|today|soon|in\\s+[0-9]+\\s+days?))\\b");
+  private static final Pattern P_BILL_REMINDER_EN=Pattern.compile("\\b(peringatan\\s+bil|peringatan\\s+pembayaran|sila\\s+bayar\\s+sebelum|bil\\s+anda\\s+(?:telah\\s+)?sedia|tarikh\\s+akhir|akan\\s+tamat\\s+tempoh|akan\\s+(?:didebitkan|ditolak)\\s+pada|bayaran\\s+minimum|penyata\\s+(?:bulanan|anda)|monthly\\s+statement|statement\\s+balance|statement\\b[^\\r\\n]*?\\bis\\s+ready|payment\\s+reminder|bill\\s+reminder|minimum\\s+payment|pay\\s+before\\s+due|avoid\\s+late\\s+fee|elak(?:kan)?\\s+caj\\s+lewat|bil\\s+tertunggak|overdue|(?:will\\s+be|is)\\s+due\\s+on|due\\s+(?:tomorrow|today|soon|in\\s+[0-9]+\\s+days?))\\b");
   private static final Pattern P_BILL_REMINDER_CJK=Pattern.compile("(?:账单提醒|最低还款|到期还款|可用余额|账户余额|即将扣款|即将扣费|即将到期|请确保账户余额充足)");
   private static final Pattern P_REFUND_GUARD_WORD=Pattern.compile("\\b(?:refund|pulangan|bayaran\\s+balik)\\b");
   private static final Pattern P_REFUND_GUARD_REQ=Pattern.compile("\\b(?:request(?:ed)?|permohonan|dimohon|policy|polisi)\\b");
   private static final Pattern P_REFUND_GUARD_OK=Pattern.compile("\\b(?:approved|completed|processed|credited|dikembalikan|dipulangkan|lulus|selesai)\\b");
-  private static final Pattern P_TRIGGER=Pattern.compile("\\b(paid|pay|payment|repayment|repaid|instal?ment|ansuran|purchase|pembelian|dibeli|spent|debited|debit|deducted|deduct|deduction|charged|charge|sale|credited|dikreditkan|received|refund|refunded|reversal|reversed|chargeback|bayaran\\s+balik|pulangan|dikembalikan|dipulangkan|pembatalan\\s+transaksi|transfer|transferred|pindahan|withdrawal|top.?up|reload|reloaded|tambah\\s+nilai|toll|paydirect|rfid|duitnow|fpx|jompay|giro|ibft|auto.?debit|paywave|contactless|qrpay|qr\\s*pay|bayar|bayaran|pembayaran|dibayar|membayar|diterima|menerima|transaksi|potongan|selesai|transaction|processed|completed|settled|donated|fx\\s*rate|exchange\\s+rate|currency\\s+conversion|gxbank|aeon\\s*bank|ryt\\s*bank|boost\\s*bank|shopeepay|spaylater|lazpaylater|paylater|payflex|atome|grabpay|grabpaylater|bnpl|setel|ptptn|lhdn|tax\\s+relief)\\b");
+  private static final Pattern P_TRIGGER=Pattern.compile("\\b(paid|pay|payment|repayment|repaid|instal?ment|ansuran|purchase|pembelian|dibeli|spent|debited|debit|deducted|deduct|deduction|charged|charge|sale|credited|dikreditkan|received|refund|refunded|reversal|reversed|chargeback|bayaran\\s+balik|pulangan|dikembalikan|dipulangkan|pembatalan\\s+transaksi|transfer|transferred|fund\\s+transfer|instant\\s+transfer|pindah(?:an)?|pemindahan|dipindahkan|pengeluaran|withdrawal|ibft|top.?up|reload|reloaded|tambah\\s+nilai|toll|paydirect|rfid|duitnow|fpx|jompay|giro|auto.?debit|paywave|contactless|qrpay|qr\\s*pay|bayar|bayaran|pembayaran|dibayar|membayar|diterima|menerima|transaksi|potongan|selesai|transaction|processed|completed|settled|donated|fx\\s*rate|exchange\\s+rate|currency\\s+conversion|gxbank|aeon\\s*bank|ryt\\s*bank|boost\\s*bank|shopeepay|spaylater|lazpaylater|paylater|payflex|atome|grabpay|grabpaylater|bnpl|setel|ptptn|lhdn|tax\\s+relief)\\b");
   private static final Pattern P_NON_REFUND_EN=Pattern.compile("\\b(?:non.?refundable|not\\s+refundable|no\\s+refund|tidak\\s+boleh\\s+dikembalikan|loan\\s+repayment)\\b");
   private static final Pattern P_NON_REFUND_LOAN_EN=Pattern.compile("\\b(?:ptptn|pinjaman|hutang)\\b");
   private static final Pattern P_EXPLICIT_ORDER_REVERSAL=Pattern.compile("(?i)(?:\\b(?:pesanan\\s+dibatalkan|order\\s+cancel(?:led|ed)|chargeback|credited\\s+back|dikembalikan\\s+ke|dipulangkan\\s+ke)\\b|已取消订单退款|退款到账)");
@@ -117,43 +118,97 @@ public final class PaymentParser {
   private static final Pattern P_BAD_MF=Pattern.compile("(?i)^(?:ref|reference|order|payment|your|my|this|that|a)\\b.*");
   private static final Pattern P_BAD_LS=Pattern.compile("(?i)^(?:maybank(?:2u)?|mae|cimb|rhb|public\\s*bank|hong\\s*leong|ambank|bank\\s+islam|gxbank|aeon\\s*bank|ryt\\s*bank|tng|touch\\s*'?n\\s*go|boost|grab|shopee|shopeepay|atome|your\\s+bank|system)$");
   private static final Pattern P_CJK_MERCH_PAID=Pattern.compile("(?:(?:已支付|付款成功|支付成功|已消费|扣款)\\s*(?:RM|MYR)\\s*[0-9,]+(?:\\.[0-9]{1,2})?\\s+([\\p{L}0-9][\\p{L}0-9 .,'&_-]{1,50})|(?:付款成功|支付成功)[：:]\\s*([\\p{L}0-9][\\p{L}0-9 .,'&_-]{1,50})\\s+(?:RM|MYR)\\s*[0-9,])");
+  private static final Pattern P_INCOME_CJK=Pattern.compile("(?:收到(?:来自|了)?|工资|薪水|薪资|到账成功|已入账|入账|转入|汇入|收款成功)");
+  private static final Pattern P_TRANSFER_CJK=Pattern.compile("(?:转账成功|已转账|转出|转账至|转账给|已转至|转至|转账到|划转|汇款成功|汇出|充值成功|已为[^\\r\\n]{1,32}充值)");
+  private static final Pattern P_OUTGOING_CJK=Pattern.compile("(?:已支付|付款成功|支付成功|已消费|扣款|已付款|消费成功)");
+  private static final Pattern P_CJK_INCOME_MERCH=Pattern.compile("(?:收到(?:来自)?|来自)\\s*([\\p{L}0-9][\\p{L}0-9 .,'&_-]{0,40}?)\\s*(?:的(?:转账|汇款|款项|红包|RM|MYR)|(?:转账|汇款|转来))");
+  private static final Pattern P_CJK_REFUND_MERCH=Pattern.compile("(?:收到\\s*([\\p{L}0-9][\\p{L}0-9 .,'&_-]{0,40}?)\\s*的?退款|([\\p{L}0-9][\\p{L}0-9 .,'&_-]{0,40}?)\\s*(?:已退款|退款成功|退款到账))");
   private static final Pattern P_LINE_SPLIT=Pattern.compile("\\r?\\n");
   public static final String LOANS="Loans, BNPL & Credit";
+
+  private static boolean containsCjk(String s){
+    for(int i=0,n=s.length();i<n;i++){
+      char c=s.charAt(i);
+      if((c>='\u3400'&&c<='\u9FFF')||(c>='\uF900'&&c<='\uFAFF'))return true;
+    }
+    return false;
+  }
+
+  private static boolean containsAsciiIgnoreCase(String s,String needleLower){
+    int nLen=needleLower.length(),lim=s.length()-nLen;
+    if(lim<0)return false;
+    for(int i=0;i<=lim;i++){
+      if(s.regionMatches(true,i,needleLower,0,nLen))return true;
+    }
+    return false;
+  }
+
+  private static String trimPunct(String s){
+    int start=0,end=s.length();
+    while(start<end){
+      char c=s.charAt(start);
+      if(c=='.'||c==','||c==';'||c==':'||c=='!'||c=='-'||c=='\u2013'||c=='\u2014'||Character.isWhitespace(c))start++;
+      else break;
+    }
+    while(end>start){
+      char c=s.charAt(end-1);
+      if(c=='.'||c==','||c==';'||c==':'||c=='!'||c=='-'||c=='\u2013'||c=='\u2014'||Character.isWhitespace(c))end--;
+      else break;
+    }
+    return (start==0&&end==s.length())?s:s.substring(start,end);
+  }
 
   public static JSONObject parse(String text,String source)throws Exception{
     if(text==null||text.length()>4000)return null;
     String normalized=text.replace('\u00A0',' ').trim();
     Matcher fm0=FOOTER.matcher(normalized);
     String core=fm0.find()?fm0.replaceAll(" ").trim():normalized;
+    boolean hasCjk=containsCjk(core);
     String low=core.toLowerCase(Locale.ROOT);
-    if(P_HARD_FAIL_EN.matcher(low).find()||P_HARD_FAIL_CJK.matcher(core).find())return null;
-    if((P_CANCELLED_EN.matcher(low).find()||P_CANCELLED_CJK.matcher(core).find())
-      &&!(P_REFUND_DONE_EN.matcher(low).find()||P_REFUND_DONE_CJK.matcher(core).find()))return null;
-    boolean strongCompleted=P_STRONG_COMPLETED.matcher(low).find()||CJK_COMPLETED.matcher(core).find();
-    if(P_OTP_CODE_PROMPT.matcher(low).find()||P_OTP_CODE_CJK.matcher(core).find())return null;
-    boolean otpBlock=P_OTP_ANY.matcher(low).find()&&!(strongCompleted&&P_OTP_PASSIVE_DONE.matcher(low).find());
-    boolean promoWord=P_PROMO_EN.matcher(low).find()||P_PROMO_CJK.matcher(core).find();
-    boolean spendPromoTrap=P_SPEND_PROMO_TRAP.matcher(low).find();
-    boolean promoBlock=(!strongCompleted&&promoWord)||spendPromoTrap;
+    if(P_HARD_FAIL_EN.matcher(low).find()||(hasCjk&&P_HARD_FAIL_CJK.matcher(core).find()))return null;
+    if((P_CANCELLED_EN.matcher(low).find()||(hasCjk&&P_CANCELLED_CJK.matcher(core).find()))
+      &&!(P_REFUND_DONE_EN.matcher(low).find()||(hasCjk&&P_REFUND_DONE_CJK.matcher(core).find())))return null;
+    boolean strongCompleted=P_STRONG_COMPLETED.matcher(low).find()||(hasCjk&&CJK_COMPLETED.matcher(core).find());
+    if(P_OTP_CODE_PROMPT.matcher(low).find()||(hasCjk&&P_OTP_CODE_CJK.matcher(core).find()))return null;
+    if(P_PENDING_EN.matcher(low).find()||(hasCjk&&P_PENDING_CJK.matcher(core).find()))return null;
+    if((!strongCompleted&&(P_PROMO_EN.matcher(low).find()||(hasCjk&&P_PROMO_CJK.matcher(core).find())))||P_SPEND_PROMO_TRAP.matcher(low).find())return null;
+    if(!strongCompleted&&P_PENDING_REQ.matcher(low).find())return null;
+    if(!strongCompleted&&(P_BILL_REMINDER_EN.matcher(low).find()||(hasCjk&&P_BILL_REMINDER_CJK.matcher(core).find())))return null;
+    if(P_REFUND_GUARD_WORD.matcher(low).find()&&P_REFUND_GUARD_REQ.matcher(low).find()&&!P_REFUND_GUARD_OK.matcher(low).find())return null;
+    boolean otpBlock=P_OTP_ANY.matcher(low).find()&&!(strongCompleted&&(P_OTP_PASSIVE_DONE.matcher(low).find()||(hasCjk&&P_OTP_PASSIVE_DONE_CJK.matcher(core).find())));
     boolean completed=strongCompleted||P_PAYMENT_PREP_HINT.matcher(low).find();
-    boolean otpWordBlock=P_OTP_WORD.matcher(low).find()&&!strongCompleted;
-    boolean pendingHard=P_PENDING_EN.matcher(low).find()||P_PENDING_CJK.matcher(core).find();
-    boolean pendingSoft=!strongCompleted&&P_PENDING_REQ.matcher(low).find();
-    if(pendingHard)return null;
-    boolean billBlock=!strongCompleted&&(P_BILL_REMINDER_EN.matcher(low).find()||P_BILL_REMINDER_CJK.matcher(core).find());
-    boolean refundReqBlock=P_REFUND_GUARD_WORD.matcher(low).find()&&P_REFUND_GUARD_REQ.matcher(low).find()&&!P_REFUND_GUARD_OK.matcher(low).find();
-    if(promoBlock||pendingSoft||billBlock||refundReqBlock)return null;
-    boolean trigger=P_TRIGGER.matcher(low).find()||CJK_TRIGGER.matcher(core).find();
-    Matcher vp=VERBLESS_PREP.matcher(core),vc=VERBLESS_CAPS.matcher(core);
-    boolean prep=vp.find(),caps=!prep&&vc.find(),gwTrigger=GATEWAY_PREFIX.matcher(core).find();
-    boolean softRescueEligible=otpBlock||otpWordBlock||(!trigger&&!prep&&!caps&&!gwTrigger);
+    boolean otpWordBlock=!strongCompleted&&P_OTP_WORD.matcher(low).find();
+    boolean trigger=P_TRIGGER.matcher(low).find()||(hasCjk&&CJK_TRIGGER.matcher(core).find());
+    Matcher vp=null,vc=null;
+    boolean prepChecked=false,prep=false,capsChecked=false,caps=false,gwChecked=false,gwTrigger=false;
+    boolean softRescueEligible=otpBlock||otpWordBlock;
+    if(!softRescueEligible&&!trigger){
+      vp=VERBLESS_PREP.matcher(core);prep=vp.find();prepChecked=true;
+      if(!prep){
+        vc=VERBLESS_CAPS.matcher(core);caps=vc.find();capsChecked=true;
+        if(!caps){
+          gwTrigger=core.indexOf('*')>=0&&GATEWAY_PREFIX.matcher(core).find();
+          gwChecked=true;
+          if(!gwTrigger)softRescueEligible=true;
+        }
+      }
+    }
     NotificationGate.Prediction gate=null;
     if(softRescueEligible){
       gate=NotificationGate.score(core,source);
       if(gate==null||gate.captureProb<gate.overrideCaptureThreshold)return null;
-    }else if(!completed&&!prep&&!caps&&!gwTrigger){
-      gate=NotificationGate.score(core,source);
-      if(gate!=null&&gate.rejectProb>=gate.overrideRejectThreshold)return null;
+    }else if(!completed){
+      if(!prepChecked){vp=VERBLESS_PREP.matcher(core);prep=vp.find();prepChecked=true;}
+      if(!prep){
+        if(!capsChecked){vc=VERBLESS_CAPS.matcher(core);caps=vc.find();capsChecked=true;}
+        if(!caps){
+          if(!gwChecked){gwTrigger=core.indexOf('*')>=0&&GATEWAY_PREFIX.matcher(core).find();gwChecked=true;}
+          if(!gwTrigger){
+            gate=NotificationGate.score(core,source);
+            if(gate!=null&&gate.rejectProb>=gate.overrideRejectThreshold)return null;
+          }
+        }
+      }
     }
 
     Matcher m=AMOUNT.matcher(core);JSONArray candidates=new JSONArray();long primary=0,firstIncluded=0,totalMatch=0;int count=0;boolean primaryFound=false,totalFound=false;
@@ -186,25 +241,47 @@ public final class PaymentParser {
     long amount=totalFound?totalMatch:(primaryFound?primary:firstIncluded);
     if(amount<=0)return null;
 
-    boolean outgoingCue=P_OUTGOING_CUE.matcher(low).find();
+    boolean outgoingCue=P_OUTGOING_CUE.matcher(low).find()||(hasCjk&&P_OUTGOING_CJK.matcher(core).find());
     boolean explicitReversal=P_EXPLICIT_ORDER_REVERSAL.matcher(core).find();
-    boolean nonRefGuard=P_NON_REFUND_EN.matcher(low).find()||P_NON_REFUND_CJK.matcher(core).find()||(P_NON_REFUND_LOAN_EN.matcher(low).find()&&!explicitReversal);
-    boolean refundCue=!nonRefGuard&&(P_REFUND_CUE.matcher(low).find()||P_REFUND_DONE_CJK.matcher(core).find());
-    String kind=refundCue?"refund":(!outgoingCue&&P_INCOME_CUE.matcher(low).find())?"income":"expense";
-    String reason=count==1?"Recorded from a notification. Check the account, amount and type.":"Several amounts were found; MoneyLens used RM "+java.math.BigDecimal.valueOf(amount,2).toPlainString()+" as the payment. Edit it if that is wrong.";
+    boolean nonRefGuard=P_NON_REFUND_EN.matcher(low).find()||(hasCjk&&P_NON_REFUND_CJK.matcher(core).find())||(P_NON_REFUND_LOAN_EN.matcher(low).find()&&!explicitReversal);
+    boolean refundCue=!nonRefGuard&&(P_REFUND_CUE.matcher(low).find()||(hasCjk&&P_REFUND_DONE_CJK.matcher(core).find()));
+    boolean cjkReloadCue=hasCjk&&P_RELOAD_CJK.matcher(core).find();
+    boolean isReloadPhrase=P_RELOAD_CUE.matcher(low).find()||cjkReloadCue;
     boolean telcoPrepaid=P_TELCO_PREPAID_GUARD.matcher(low).find();
-    if(!kind.equals("income")&&!kind.equals("refund")&&P_TRANSFER_CUE.matcher(low).find()&&!telcoPrepaid&&!P_NON_TRANSFER_CUE.matcher(low).find()){
-      kind="transfer";reason="This may be a transfer between your own accounts. Choose both accounts.";
+    boolean walletSpendExcl=P_WALLET_SPEND_EXCLUSION.matcher(low).find();
+    boolean validReloadCue=isReloadPhrase&&!telcoPrepaid&&!walletSpendExcl;
+    boolean incomeCue=!validReloadCue&&!outgoingCue&&(P_INCOME_CUE.matcher(low).find()||(hasCjk&&P_INCOME_CJK.matcher(core).find()));
+    String kind=refundCue?"refund":incomeCue?"income":"expense";
+    String reason=count==1?"Recorded from a notification. Check the account, amount and type.":"Several amounts were found; MoneyLens used RM "+java.math.BigDecimal.valueOf(amount,2).toPlainString()+" as the payment. Edit it if that is wrong.";
+    if(!kind.equals("income")&&!kind.equals("refund")){
+      boolean cjkTransferCue=hasCjk&&P_TRANSFER_CJK.matcher(core).find();
+      boolean moveCue=isReloadPhrase||cjkTransferCue||(P_TRANSFER_CUE.matcher(low).find()&&!P_NON_TRANSFER_CUE.matcher(low).find());
+      if(moveCue&&!telcoPrepaid&&!walletSpendExcl){
+        if(isReloadPhrase){
+          kind="reload";reason="Wallet reload detected from notification. Recorded without counting as an expense.";
+        }else{
+          kind="transfer";reason="This may be a transfer between your own accounts. Choose both accounts.";
+        }
+      }
     }
     boolean mlReloadHint=false;
     if("expense".equals(kind)){
       if(gate==null)gate=NotificationGate.score(core,source);
       if(gate!=null){
-        if(!completed&&!prep&&!caps&&!gwTrigger&&gate.rejectProb>=gate.overrideRejectThreshold)return null;
+        if(!completed){
+          if(!prepChecked){vp=VERBLESS_PREP.matcher(core);prep=vp.find();prepChecked=true;}
+          if(!prep){
+            if(!capsChecked){vc=VERBLESS_CAPS.matcher(core);caps=vc.find();capsChecked=true;}
+            if(!caps){
+              if(!gwChecked){gwTrigger=core.indexOf('*')>=0&&GATEWAY_PREFIX.matcher(core).find();gwChecked=true;}
+              if(!gwTrigger&&gate.rejectProb>=gate.overrideRejectThreshold)return null;
+            }
+          }
+        }
         if(!"reject".equals(gate.bestNonRejectKind)&&!"expense".equals(gate.bestNonRejectKind)&&gate.bestNonRejectProb>=0.85f){
           boolean allowMove=!P_NON_TRANSFER_CUE.matcher(low).find()&&!outgoingCue&&!low.contains(" at ");
           if("reload".equals(gate.bestNonRejectKind)&&allowMove){
-            kind="transfer";mlReloadHint=true;reason="This may be a transfer between your own accounts. Choose both accounts.";
+            kind="reload";mlReloadHint=true;reason="Wallet reload detected from notification. Recorded without counting as an expense.";
           }else if("transfer".equals(gate.bestNonRejectKind)&&allowMove){
             kind="transfer";reason="This may be a transfer between your own accounts. Choose both accounts.";
           }else if("income".equals(gate.bestNonRejectKind)&&!outgoingCue){
@@ -217,32 +294,40 @@ public final class PaymentParser {
     }
 
     String merchant="";
-    Matcher lbl=LABELED_MERCHANT.matcher(core);
-    while(lbl.find()){String c=cleanMerchant(lbl.group(1));if(validMerchant(c)){merchant=c;break;}}
-    if(!validMerchant(merchant)){
+    if(core.indexOf(':')>=0){
+      Matcher lbl=LABELED_MERCHANT.matcher(core);
+      while(lbl.find()){String c=cleanMerchant(lbl.group(1));if(validMerchant(c)){merchant=c;break;}}
+    }
+    if(!validMerchant(merchant)&&low.contains("for")){
       Matcher pm=PURCHASE_AT.matcher(core);
       if(pm.find()){String c=cleanMerchant(pm.group(1));if(validMerchant(c))merchant=c;}
     }
-    if(!validMerchant(merchant)){
+    if(!validMerchant(merchant)&&low.contains("paid")){
       Matcher tng=TNG_PAID.matcher(core);
       if(tng.find()){String c=cleanMerchant(tng.group(1));if(validMerchant(c))merchant=c;}
     }
-    if(!validMerchant(merchant)){
+    if(!validMerchant(merchant)&&low.contains("berjaya")){
       Matcher mp=MALAY_PAID.matcher(core);
       if(mp.find()){String c=cleanMerchant(mp.group(1));if(validMerchant(c))merchant=c;}
     }
     if(!validMerchant(merchant)){
-      merchant="";Matcher mm=MERCHANT_TO.matcher(core);
-      if(refundCue&&!validMerchant(merchant)){Matcher rf=REFUND_FROM.matcher(core);while(rf.find()){String rawRf=P_RF_STRIP_TAIL.matcher(rf.group(1)).replaceAll("");String c=cleanMerchant(rawRf);if(validMerchant(c)){merchant=c;break;}}}
+      merchant="";
+      if(refundCue){Matcher rf=REFUND_FROM.matcher(core);while(rf.find()){String rawRf=P_RF_STRIP_TAIL.matcher(rf.group(1)).replaceAll("");String c=cleanMerchant(rawRf);if(validMerchant(c)){merchant=c;break;}}}
       if("income".equals(kind)&&!validMerchant(merchant)){Matcher inf=MERCHANT_FROM.matcher(core);while(inf.find()){String c=cleanMerchant(inf.group(1));if(validMerchant(c)){merchant=c;break;}}}
-      if(!validMerchant(merchant))while(mm.find()){String c=cleanMerchant(mm.group(1));if(validMerchant(c)){merchant=c;break;}}
+      if(!validMerchant(merchant)){
+        Matcher mm=MERCHANT_TO.matcher(core);
+        while(mm.find()){String c=cleanMerchant(mm.group(1));if(validMerchant(c)){merchant=c;break;}}
+      }
     }
-    if(!validMerchant(merchant)&&gwTrigger){
-      Matcher gw=GATEWAY_PREFIX.matcher(core);
-      if(gw.find()){
-        String rawGw=P_GW_STRIP_TAIL.matcher(gw.group(1)).replaceAll("");
-        String c=cleanMerchant(rawGw);
-        if(validMerchant(c))merchant=c;
+    if(!validMerchant(merchant)){
+      if(!gwChecked){gwTrigger=core.indexOf('*')>=0&&GATEWAY_PREFIX.matcher(core).find();gwChecked=true;}
+      if(gwTrigger){
+        Matcher gw=GATEWAY_PREFIX.matcher(core);
+        if(gw.find()){
+          String rawGw=P_GW_STRIP_TAIL.matcher(gw.group(1)).replaceAll("");
+          String c=cleanMerchant(rawGw);
+          if(validMerchant(c))merchant=c;
+        }
       }
     }
     if(!validMerchant(merchant)){
@@ -260,9 +345,30 @@ public final class PaymentParser {
       merchant="";Matcher mf2=MERCHANT_FROM.matcher(core);
       while(mf2.find()){String c=cleanMerchant(mf2.group(1));if(validMerchant(c)){merchant=c;break;}}
     }
-    if(!validMerchant(merchant)&&prep){String c=cleanMerchant(vp.group(2));if(validMerchant(c))merchant=c;}
-    if(!validMerchant(merchant)&&caps){String c=cleanMerchant(vc.group(2));if(validMerchant(c))merchant=c;}
     if(!validMerchant(merchant)){
+      if(!prepChecked){vp=VERBLESS_PREP.matcher(core);prep=vp.find();prepChecked=true;}
+      if(prep){String c=cleanMerchant(vp.group(2));if(validMerchant(c))merchant=c;}
+    }
+    if(!validMerchant(merchant)){
+      if(!capsChecked){vc=VERBLESS_CAPS.matcher(core);caps=vc.find();capsChecked=true;}
+      if(caps){String c=cleanMerchant(vc.group(2));if(validMerchant(c))merchant=c;}
+    }
+    if(hasCjk&&!validMerchant(merchant)&&"refund".equals(kind)){
+      Matcher cjkR=P_CJK_REFUND_MERCH.matcher(core);
+      if(cjkR.find()){
+        String rawR=cjkR.group(1)!=null?cjkR.group(1):cjkR.group(2);
+        String c=cleanMerchant(rawR);
+        if(validMerchant(c))merchant=c;
+      }
+    }
+    if(hasCjk&&!validMerchant(merchant)&&"income".equals(kind)){
+      Matcher cjkI=P_CJK_INCOME_MERCH.matcher(core);
+      if(cjkI.find()){
+        String c=cleanMerchant(cjkI.group(1));
+        if(validMerchant(c))merchant=c;
+      }
+    }
+    if(hasCjk&&!validMerchant(merchant)){
       Matcher cjkM=P_CJK_MERCH_PAID.matcher(core);
       if(cjkM.find()){
         String rawCjk=cjkM.group(1)!=null?cjkM.group(1):cjkM.group(2);
@@ -302,8 +408,20 @@ public final class PaymentParser {
     if(canonStrong&&MerchantCanonicalizer.isNoisyTruncatedSurface(origMerchant)){
       merchant=canon.canonicalName;
     }
-    String[] cs=kind.equals("income")?new String[]{"Other income",""}:classify(merchant,source,low);
-    if(!kind.equals("income")&&canonStrong&&"Miscellaneous".equals(cs[0])){
+    String mLow=merchant.toLowerCase(Locale.ROOT);
+    String walletTargetHint=walletHintForPair(mLow,low);
+    boolean isBankReloadToWallet=false;
+    if("expense".equals(kind)&&!isWalletSource(source)){
+      boolean isWalletTarget=P_WALLET_RELOAD_MERCHANT.matcher(merchant.trim()).matches()||(isReloadPhrase&&!walletTargetHint.isEmpty());
+      if(isWalletTarget&&!telcoPrepaid&&!walletSpendExcl){
+        isBankReloadToWallet=true;
+        kind="reload";
+        mlReloadHint=true;
+        reason="Wallet reload detected from bank/card notification. Recorded without counting as an expense.";
+      }
+    }
+    String[] cs=(kind.equals("reload")||(kind.equals("transfer")&&isReloadPhrase))?new String[]{"Transfers & top-up",""}:kind.equals("income")?new String[]{"Other income",""}:classify(merchant,source,low);
+    if(!kind.equals("income")&&!kind.equals("reload")&&!(kind.equals("transfer")&&isReloadPhrase)&&canonStrong&&"Miscellaneous".equals(cs[0])){
       if(!merchant.equals(canon.canonicalName)){
         String[] ccs=classify(canon.canonicalName,source,low);
         if(!"Miscellaneous".equals(ccs[0]))cs=ccs;
@@ -318,8 +436,19 @@ public final class PaymentParser {
     if(!origCur.isEmpty()&&kind.equals("expense")){
       d.put("originalCurrency",origCur).put("originalAmount",origAmt).put("exchangeRate",java.math.BigDecimal.valueOf(amount,2).divide(new java.math.BigDecimal(origAmt),8,java.math.RoundingMode.HALF_UP).toPlainString());
     }
-    if(kind.equals("transfer")){
-      boolean isReload=P_RELOAD_CUE.matcher(low).find()||P_RELOAD_CJK.matcher(core).find()||mlReloadHint;
+    if(low.contains("card")||low.contains("kad")||low.contains("debit")||low.contains("cc ")){
+      if(P_CARD_HINT_CREDIT.matcher(low).find())d.put("cardHint","credit");
+      else if(P_CARD_HINT_DEBIT.matcher(low).find())d.put("cardHint","debit");
+    }
+    if(kind.equals("reload")){
+      d.put("reload",true);
+      if(isBankReloadToWallet)d.put("walletFundingFromBank",true);
+      String th=walletTargetHint.isEmpty()?walletHintFor(core):walletTargetHint;
+      if(!th.isEmpty())d.put("transferHint",th);
+      Matcher fb=P_FROM_BANK.matcher(core);
+      if(fb.find())d.put("transferFromHint",fb.group(1).trim());
+    }else if(kind.equals("transfer")){
+      boolean isReload=isReloadPhrase||mlReloadHint;
       if(isReload){
         d.put("reload",true);
         Matcher fb=P_FROM_BANK.matcher(core);
@@ -376,54 +505,70 @@ public final class PaymentParser {
   private static final Pattern P_CLS_WS=Pattern.compile("\\s+");
 
   private static boolean validMerchant(String c){
-    return c!=null&&c.length()>=2
-      &&!P_VM1.matcher(c).matches()
-      &&!P_VM2.matcher(c).matches()
-      &&!P_VM3.matcher(c).matches()
-      &&!P_VM4.matcher(c).matches()
-      &&!P_VM5.matcher(c).matches()
-      &&!P_VM6.matcher(c).matches();
+    if(c==null||c.length()<2)return false;
+    char f=Character.toLowerCase(c.charAt(0));
+    if((f=='r'||f=='m')&&P_VM1.matcher(c).matches())return false;
+    if((f=='y'||f=='a'||f=='t'||f=='o')&&P_VM2.matcher(c).matches())return false;
+    if(P_VM3.matcher(c).matches())return false;
+    if(f>='0'&&f<='9'&&P_VM4.matcher(c).matches())return false;
+    if((f=='l'||f=='n'||f=='u'||f=='b'||f=='f'||f=='j')&&P_VM5.matcher(c).matches())return false;
+    if((f=='b'||f=='p'||f=='t'||f=='n'||f=='c'||f=='k')&&P_VM6.matcher(c).matches())return false;
+    return true;
   }
 
   static String stripSsmSuffix(String raw){
     if(raw==null)return "";
     String s=raw.trim();
-    String noReg=P_SSM_REG.matcher(s).replaceAll("").trim();
-    if(noReg.length()>=2)s=noReg;
-    String noCorp=P_SSM_CORP.matcher(s).replaceFirst("").trim();
-    if(noCorp.length()>=2)s=noCorp;
+    if(s.indexOf('(')>=0){
+      String noReg=P_SSM_REG.matcher(s).replaceAll("").trim();
+      if(noReg.length()>=2)s=noReg;
+    }
+    if(containsAsciiIgnoreCase(s,"bhd")||containsAsciiIgnoreCase(s,"berhad")||containsAsciiIgnoreCase(s,"plt")||containsAsciiIgnoreCase(s,"llp")){
+      String noCorp=P_SSM_CORP.matcher(s).replaceFirst("").trim();
+      if(noCorp.length()>=2)s=noCorp;
+    }
     return s;
   }
 
   private static String cleanMerchant(String raw){
     if(raw==null)return "";
-    String s=P_CM_BILLER.matcher(raw).replaceAll("");
-    s=P_CM_PFX1.matcher(s).replaceFirst("");
-    s=P_CM_PFX2.matcher(s).replaceFirst("");
-    s=MERCHANT_REFUND_PREFIX.matcher(s).replaceFirst("");
+    String s=containsAsciiIgnoreCase(raw,"biller")?P_CM_BILLER.matcher(raw).replaceAll(""):raw;
+    if(s.indexOf(':')>=0)s=P_CM_PFX1.matcher(s).replaceFirst("");
+    if(containsAsciiIgnoreCase(s,"your"))s=P_CM_PFX2.matcher(s).replaceFirst("");
+    if(!s.isEmpty()){
+      char f=Character.toLowerCase(s.charAt(0));
+      if(f=='r'||f=='c'||f=='b'||f=='p')s=MERCHANT_REFUND_PREFIX.matcher(s).replaceFirst("");
+    }
     s=P_CM_TAIL.matcher(s).replaceAll("");
-    if(P_CM_YOURACCT.matcher(s).matches())return "";
-    s=P_CM_SENT.matcher(s).replaceAll("").trim();
-    s=P_CM_PUNCT_START.matcher(P_CM_PUNCT_END.matcher(s).replaceAll("")).replaceAll("").trim();
-    String noGw=P_CM_NOGW.matcher(s).replaceFirst("").trim();
-    if(noGw.length()>=2)s=noGw;
-    String noWalletGw=P_CM_NOWGW.matcher(s).replaceFirst("").trim();
-    if(noWalletGw.length()>=2)s=noWalletGw;
-    String noAddr=P_CM_NOADDR.matcher(s).replaceAll("").trim();
-    if(noAddr.length()>=2)s=noAddr;
-    String noPost=P_CM_NOPOST.matcher(s).replaceAll("").trim();
-    if(noPost.length()>=2)s=noPost;
+    if(!s.isEmpty()){
+      char f=Character.toLowerCase(s.charAt(0));
+      if((f=='y'||f=='m')&&P_CM_YOURACCT.matcher(s).matches())return "";
+    }
+    if(s.indexOf('.')>=0||s.indexOf('!')>=0)s=P_CM_SENT.matcher(s).replaceAll("").trim();
+    s=trimPunct(s);
+    if(s.indexOf('*')>=0||s.indexOf('_')>=0||s.indexOf('/')>=0||s.indexOf(':')>=0||s.indexOf('-')>=0){
+      String noGw=P_CM_NOGW.matcher(s).replaceFirst("").trim();
+      if(noGw.length()>=2)s=noGw;
+      String noWalletGw=P_CM_NOWGW.matcher(s).replaceFirst("").trim();
+      if(noWalletGw.length()>=2)s=noWalletGw;
+    }
+    if(s.indexOf(',')>=0){
+      String noAddr=P_CM_NOADDR.matcher(s).replaceAll("").trim();
+      if(noAddr.length()>=2)s=noAddr;
+      String noPost=P_CM_NOPOST.matcher(s).replaceAll("").trim();
+      if(noPost.length()>=2)s=noPost;
+    }
     s=stripSsmSuffix(s);
-    s=P_CM_PUNCT_START.matcher(P_CM_PUNCT_END.matcher(s).replaceAll("")).replaceAll("").trim();
+    s=trimPunct(s);
     if(s.length()>80)s=s.substring(0,80).trim();
     return s;
   }
 
   private static final java.util.concurrent.ConcurrentHashMap<String, Pattern> HAS_PATTERNS=new java.util.concurrent.ConcurrentHashMap<>();
-  private static final Pattern P_OUTGOING_CUE=Pattern.compile("(?:rm|myr)\\s*[0-9,]+(?:\\.[0-9]{1,2})?\\s+(?:to|at|for)\\s+|\\b(?:for\\s+your\\s+(?:[a-z0-9\\s]{0,30}?\\b)?(?:purchase|investment|sspn|prs|loan|repayment)|your\\s+(?:recent\\s+)?(?:purchase|order)|purchase\\s+at|from\\s+fpx\\s+to|from\\s+your\\s+account|for\\s+(?:your\\s+)?(?:routine\\s+|annual\\s+)?(?:medical|university|education|tuition|school|childcare|insurance|takaful|sspn|prs|epf|lhdn|tax\\s+relief|self\\s+education)|paid\\s+amount|payment\\s+for|payment\\s+method|payment\\s+to|paid\\s+to|order\\s+(?:id|no)|item|qty|invoice)\\b");
+  private static final Pattern P_OUTGOING_CUE=Pattern.compile("(?:rm|myr)\\s*[0-9,]+(?:\\.[0-9]{1,2})?\\s+(?:at|for|to\\s+(?!(?:your|my)\\s+(?:account|akaun|wallet|dompet|e-?wallet|touch\\s*'?n\\s*go|tng|bank|card|kad|mae|shopeepay|grabpay|gxbank|boost)))|\\b(?:for\\s+your\\s+(?:[a-z0-9\\s]{0,30}?\\b)?(?:purchase|investment|sspn|prs|loan|repayment)|your\\s+(?:recent\\s+)?(?:purchase|order)|purchase\\s+at|from\\s+fpx\\s+to|from\\s+your\\s+account|for\\s+(?:your\\s+)?(?:routine\\s+|annual\\s+)?(?:medical|university|education|tuition|school|childcare|insurance|takaful|sspn|prs|epf|lhdn|tax\\s+relief|self\\s+education)|paid\\s+amount|payment\\s+for|payment\\s+method|payment\\s+to|paid\\s+to|order\\s+(?:id|no)|item|qty|invoice)\\b");
   private static final Pattern P_INCOME_CUE=Pattern.compile("\\b(credited|dikreditkan|received|diterima|menerima)\\b");
-  private static final Pattern P_REFUND_CUE=Pattern.compile("\\b(refund(?:ed|s)?|reversal|reversed|chargeback|credited\\s+back|pulangan\\s+(?:bayaran|wang|tunai|dana)|bayaran\\s+balik(?!\\s+(?:pinjaman|loan|ptptn|hutang|pembiayaan|ansuran|kredit))|dikembalikan|dipulangkan|pembatalan\\s+transaksi)\\b");
-  private static final Pattern P_TRANSFER_CUE=Pattern.compile("\\b(transfer(?:red|ring)?|pindah(?:an)?\\s+(?:wang|dana|ke|dari|antara)|pemindahan\\s+(?:wang|dana)|dipindahkan|top.?up|reload|reloaded|tambah\\s+nilai|withdrawal)\\b");
+  private static final Pattern P_REFUND_CUE=Pattern.compile("\\b(refund(?:ed|s)?|reversal|reversed|chargeback|credited\\s+(?:back|semula)|dikreditkan\\s+semula|kredit\\s+semula|returned\\s+to|pulangan\\s+(?:bayaran|wang|tunai|dana)|bayaran\\s+balik(?!\\s+(?:pinjaman|loan|ptptn|hutang|pembiayaan|ansuran|kredit))|dikembalikan|dipulangkan|pembatalan\\s+transaksi)\\b");
+  private static final Pattern P_TRANSFER_CUE=Pattern.compile("\\b(transfer(?:red|ring)?|fund\\s+transfer|instant\\s+transfer|pindah(?:an)?(?:\\s+(?:wang|dana|ke|dari|antara|duitnow|segera|ibft))?|pemindahan(?:\\s+(?:wang|dana))?|dipindahkan|pengeluaran(?:\\s+(?:tunai|wang|dana|atm))?|ibft|top.?up|reload|reloaded|tambah\\s+nilai|withdrawal)\\b");
   private static final Pattern P_TELCO_PREPAID_GUARD=Pattern.compile("\\b(?:prepaid|prabayar|hotlink|maxis|celcom|digi|umobile|tune\\s*talk|onexox|redone|yes\\s*[45]g|yoodo|airtime)\\b");
   private static final Pattern P_NON_TRANSFER_CUE=Pattern.compile("\\b(duitnow\\s+qr|fpx|jompay|paid|purchase|spent|sale)\\b");
   private static final Pattern P_LINE_SKIP1=Pattern.compile("^(?:notifikasi|notis|nota(?:\\s+pembayaran)?|makluman|berita(?:\\s+bayaran)?|pengesahan|amaran|alert|notice|notification|bayar(?:\\s+dengan|\\s+menggunakan)?|bayaran|pembayaran|transaksi|payment|transaction|kad\\s+kredit|carta\\s+kredit|credit\\s+card|no\\.?\\s*kad|item|barang|produk|harga|perkhidmatan|penyertaan|angsuran|terima\\s+kasih|thank\\s+you|sila\\s+semak).*");
@@ -431,9 +576,38 @@ public final class PaymentParser {
   private static final Pattern P_LINE_SKIP3=Pattern.compile("^(?:tarikh|date|time|masa|kod\\b|code|ref\\b|reference|rujukan|txn|transaction|order|invoice|barang|item|baki|tunai|cash|balance|cukai|sst|gst|service|subtotal|jumlah|total|contact|hotline|tel|hp|phone|no\\.|lot\\b|jalan\\b|jln\\b|lorong\\b|unit\\b|level\\b|[0-9]+,\\s*(?:jalan|jln|lorong)|[0-9]{1,2}(?:st|nd|rd|th)?[\\s/-]+(?:[0-9]{1,2}|[a-z]{3,10})[\\s/-]+20[0-9]{2}|20[0-9]{2}-[0-9]{2}-[0-9]{2}).*");
   private static final Pattern P_TOLL_CUE=Pattern.compile("\\b(toll|paydirect|rfid)\\b");
   private static final Pattern P_RELOAD_CUE=Pattern.compile("\\b(top.?up|reload|reloaded|tambah\\s+nilai)\\b");
-  private static final Pattern P_RELOAD_CJK=Pattern.compile("(?:充值|加额)");
+  private static final Pattern P_RELOAD_CJK=Pattern.compile("(?:充值|加额|储值)");
   private static final Pattern P_FROM_BANK=Pattern.compile("(?i)\\b(?:from|via)\\s+(?:your\\s+)?(maybank(?:2u)?|mae|cimb(?:\\s*clicks|\\s*octo)?|public\\s*bank|mypb|rhb|hong\\s*leong|hlb|ambank|bank\\s+islam|bimb|gxbank|aeon\\s*bank|ryt\\s*bank|uob|ocbc|hsbc|scb|bsn|bigpay|tng|grabpay|boost(?:\\s*bank)?|shopeepay)\\b");
   private static final Pattern P_WALLET_HINT=Pattern.compile("(?i)\\b(tng|touch\\s*'?n\\s*go|grabpay(?:later)?|boost(?:\\s*bank)?|payflex|shopeepay|spaylater|atome|bigpay|mae|gxbank|aeon\\s*bank|ryt\\s*bank|setel|lazpaylater|fave)\\b");
+  private static final Pattern P_CARD_HINT_CREDIT=Pattern.compile("(?i)\\b(?:credit\\s+card|kad\\s+kredit|cc\\s+ending)\\b");
+  private static final Pattern P_CARD_HINT_DEBIT=Pattern.compile("(?i)\\b(?:debit\\s+card|mydebit|kad\\s+debit|atm\\s+card)\\b");
+  private static final Pattern P_WALLET_RELOAD_MERCHANT=Pattern.compile("(?i)^(?:tng\\s+digital|touch\\s*'?n\\s*go(?:\\s+digital)?(?:\\s+e-?wallet)?|tng\\s*e-?wallet|tngd?(?:\\s+(?:reload|top-?up|auto-?reload|e-?wallet))?|shopeepay(?:\\s+my)?(?:\\s+(?:reload|top-?up|wallet))?|grabpay(?:\\s+(?:reload|top-?up|wallet))?|boost(?:\\s+e-?wallet|\\s+wallet)?(?:\\s+(?:reload|top-?up))?|bigpay(?:\\s+(?:reload|top-?up))?|setel(?:\\s+(?:wallet|reload|top-?up))?)$");
+  private static final Pattern P_WALLET_SPEND_EXCLUSION=Pattern.compile("(?i)\\b(?:toll|tol|paydirect|rfid|parking|parkir|spaylater|shopee\\s*paylater|grabpaylater|grab\\s*paylater|grabfood|grabcar|grabmart|payflex|lazpaylater|tiktok\\s*paylater|atome|go\\+|goinvest|shopee\\s+my|order\\s+payment|prepaid|prabayar|hotlink|maxis|celcom|digi|umobile|airtime|instal?ment|ansuran|loan|ptptn)\\b");
+  private static boolean isWalletSource(String source){
+    String s=String.valueOf(source).toLowerCase(Locale.ROOT);
+    if(s.contains("boost bank")||s.contains("myboostbank"))return false;
+    return s.contains("tng")||s.contains("touch")||s.contains("shopeepay")||s.contains("grabpay")||s.contains("myboost")||s.contains("bigpay")||s.contains("setel");
+  }
+  private static String walletHintForPair(String mLow,String low){
+    boolean hasBoostBank=mLow.contains("boost bank")||low.contains("boost bank");
+    if(mLow.contains("tng")||mLow.contains("touch")||low.contains("tng")||low.contains("touch"))return "tng";
+    if(mLow.contains("shopeepay")||low.contains("shopeepay"))return "shopeepay";
+    if(mLow.contains("grabpay")||low.contains("grabpay"))return "grabpay";
+    if(mLow.contains("bigpay")||low.contains("bigpay"))return "bigpay";
+    if(mLow.contains("setel")||low.contains("setel"))return "setel";
+    if(!hasBoostBank&&(mLow.contains("boost")||low.contains("boost")))return "boost";
+    return "";
+  }
+  private static String walletHintFor(String text){
+    String s=String.valueOf(text).toLowerCase(Locale.ROOT);
+    if(s.contains("tng")||s.contains("touch"))return "tng";
+    if(s.contains("shopeepay"))return "shopeepay";
+    if(s.contains("grabpay"))return "grabpay";
+    if(s.contains("bigpay"))return "bigpay";
+    if(s.contains("setel"))return "setel";
+    if(s.contains("boost")&&!s.contains("boost bank"))return "boost";
+    return "";
+  }
   private static final Pattern FAST_LIKELY_CURRENCY=Pattern.compile("(?i)(?:\\b(?:rm|myr|sgd|usd|eur|gbp|aud|cny|hkd|thb|twd|jpy|krw|idr|vnd)[.:\\s]*[0-9]|[0-9.,]+\\s*(?:rm|myr|sgd|usd|eur|gbp|aud|cny|hkd|thb|twd|jpy|krw|idr|vnd)\\b|\\$[0-9])");
   private static final Pattern FAST_LIKELY_CUE=Pattern.compile("(?i)\\b(?:paid|pay|payment|bayar|bayaran|pembayaran|spent|berbelanja|purchase|pembelian|dibeli|debited|credited|dikreditkan|received|diterima|menerima|charged|transferred|transfer|pindahan|duitnow|fpx|jompay|qrpay|qr\\s*pay|top.?up|reload|reloaded|tambah\\s+nilai|refund|refunded|reversal|reversed|chargeback|bayaran\\s+balik|pulangan|dikembalikan|dipulangkan|transaksi|transaction|resit|receipt|invois|invoice|jumlah|total|subtotal|amount|amaun|cukai|tax|toll|tol|rfid|paydirect|shopeepay|spaylater|lazpaylater|payflex|atome|grab|tng|mae|fave|boost|setel|bigpay|gx|gxbank|aeon|ryt|gentari|ptptn|bnpl|bil|bill)\\b");
   private static final Pattern FAST_LIKELY_OTP=Pattern.compile("(?i)\\b(?:tac|otp|pac|one[- ]time\\s+password|verification\\s+code|kod\\s+pengesahan|passcode)\\b");
@@ -464,9 +638,32 @@ public final class PaymentParser {
     return p.matcher(hay).find();
   }
 
+  private static final java.util.LinkedHashMap<String,String[]> RULES_CACHE=new java.util.LinkedHashMap<String,String[]>(64,0.75f,true){
+    @Override protected boolean removeEldestEntry(java.util.Map.Entry<String,String[]> eldest){return size()>256;}
+  };
+
   /** Rule-only Malaysian merchant classifier (used during receipt header scoring and as stage-1 of classify). */
   public static String[] classifyRulesOnly(String merchant,String source,String text){
-    String m=String.valueOf(merchant).toLowerCase(Locale.ROOT);
+    String ms=String.valueOf(merchant),ss=String.valueOf(source),ts=String.valueOf(text);
+    boolean cacheable=ms.length()+ss.length()+ts.length()<=600;
+    String key=cacheable?(ms+"\u0000"+ss+"\u0000"+ts):null;
+    if(key!=null){
+      synchronized(RULES_CACHE){
+        String[] hit=RULES_CACHE.get(key);
+        if(hit!=null)return new String[]{hit[0],hit[1]};
+      }
+    }
+    String[] res=classifyRulesOnlyUncached(ms,ss,ts);
+    if(key!=null){
+      synchronized(RULES_CACHE){
+        RULES_CACHE.put(key,new String[]{res[0],res[1]});
+      }
+    }
+    return new String[]{res[0],res[1]};
+  }
+
+  private static String[] classifyRulesOnlyUncached(String merchant,String source,String text){
+    String m=merchant.toLowerCase(Locale.ROOT);
     String body=P_CLS_BODY_ADDR.matcher(String.valueOf(text)).replaceAll(" ").toLowerCase(Locale.ROOT);
     String hay=m+" "+String.valueOf(source).toLowerCase(Locale.ROOT)+" "+body;
     boolean bnplHint=has(hay,"spaylater|shopee paylater|grabpaylater|grab paylater|lazpaylater|tiktok paylater|payflex|boost payflex|paylater|pay later|atome");

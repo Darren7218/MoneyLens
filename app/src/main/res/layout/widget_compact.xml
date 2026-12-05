@@ -29,12 +29,16 @@
 
         <TextView
             android:id="@+id/widget_primary_metric"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="RM 0.00"
             android:textColor="#162017"
             android:textSize="17sp"
             android:textStyle="bold"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="12sp"
+            android:autoSizeMaxTextSize="17sp"
+            android:autoSizeStepGranularity="1sp"
             android:maxLines="1"
             android:ellipsize="end" />
     </LinearLayout>
@@ -46,13 +50,17 @@
         android:layout_height="34dp"
         android:minWidth="58dp"
         android:minHeight="34dp"
-        android:paddingLeft="12dp"
-        android:paddingRight="12dp"
+        android:paddingLeft="10dp"
+        android:paddingRight="10dp"
         android:background="@drawable/widget_pill_soft"
         android:text="+ Add"
         android:textAllCaps="false"
         android:textColor="#1B4332"
         android:textSize="12sp"
         android:textStyle="bold"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="9sp"
+        android:autoSizeMaxTextSize="12sp"
+        android:autoSizeStepGranularity="1sp"
         android:maxLines="1" />
 </LinearLayout>

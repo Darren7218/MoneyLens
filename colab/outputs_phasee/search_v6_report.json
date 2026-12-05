@@ -1,0 +1,64 @@
+{
+  "train_seconds": 99.8,
+  "gz_bytes": 432264,
+  "vocab_size": 5400,
+  "emb_dim": 64,
+  "hidden_dim": 160,
+  "num_protos": 77,
+  "train_pairs": 13818,
+  "llm_teacher": "Qwen/Qwen2.5-14B-Instruct",
+  "embed_teacher": "intfloat/multilingual-e5-large",
+  "calibrated_thresholds": {
+    "semanticThreshold": 0.188,
+    "classifyThreshold": 0.24,
+    "classifyMargin": 0.02
+  },
+  "val_retrieval": {
+    "n_queries": 239,
+    "recall_at_5": 0.8828,
+    "recall_at_10": 0.9289,
+    "mrr_at_10": 0.8275,
+    "unthresholded_concept_r5": 0.8912,
+    "ood_fpr": 0.0,
+    "recall_at_5_by_lang": {
+      "bm": 0.8571,
+      "en": 0.8276,
+      "mg": 0.9315,
+      "zh": 0.8983
+    },
+    "recall_at_5_by_slice": {
+      "concept": 0.9478,
+      "zero_lexical_overlap": 0.8
+    }
+  },
+  "blind_retrieval": {
+    "n_queries": 406,
+    "recall_at_5": 0.899,
+    "recall_at_10": 0.9409,
+    "mrr_at_10": 0.8399,
+    "unthresholded_concept_r5": 0.9031,
+    "ood_fpr": 0.0167,
+    "recall_at_5_by_lang": {
+      "bm": 0.901,
+      "en": 0.8725,
+      "mg": 0.95,
+      "zh": 0.8738
+    },
+    "recall_at_5_by_slice": {
+      "concept": 0.945,
+      "kind_filter": 1.0,
+      "lhdn_tax": 1.0,
+      "structured_constraint": 1.0,
+      "zero_lexical_overlap": 0.8333
+    }
+  },
+  "blind_proto_cls": {
+    "n": 568,
+    "raw_cat_acc": 0.8204,
+    "raw_sub_acc": 0.7447
+  },
+  "quick_entry_blind_count": 800,
+  "winner_seed": 2026,
+  "stage_seconds": 344.7,
+  "zero_train_leakage": true
+}
